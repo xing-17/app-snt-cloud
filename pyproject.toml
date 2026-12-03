@@ -1,0 +1,62 @@
+[project]
+name = "app-snt-cloud"
+version = "0.0.1"
+description = "snt cloud platform on aws"
+readme = "README.md"
+authors = [
+    { name = "Xing Xing", email = "x.xing.work@gmail.com" }
+]
+license = "MIT"
+requires-python = ">=3.12"
+
+dependencies = [
+    "pydantic>=2.0",
+    "pyyaml>=6.0",
+    "omegaconf>=2.4",
+    "jinja2>=3.0",
+    "python-dotenv>=1.0",
+    "pulumi>=3.0,<4.0",
+    "pulumi-aws>=7.0,<8.0",
+]
+
+# # Alias of `python -m kernel.cli`; the name is chosen per project, e.g. `<cloud cli>` elsewhere.
+# [project.scripts]
+# ynt = "kernel.cli:main"
+
+[dependency-groups]
+dev = [
+    "pytest>=8.0.0",
+    "ruff>=0.5.0",
+]
+
+[tool.uv.workspace]
+members = ["workspace/modules/*"]
+
+[build-system]
+requires = ["setuptools>=77", "wheel"]
+build-backend = "setuptools.build_meta"
+
+# Flat layout with several top-level dirs: list packages explicitly, else setuptools auto-discovery aborts.
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["kernel*"]
+exclude = ["*tests*"]
+
+[tool.pytest.ini_options]
+testpaths = ["kernel"]
+filterwarnings = []
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+fix = true
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "S"]
+ignore = ["E501", "E402"]
+
+[tool.ruff.lint.isort]
+force-single-line = false
+
+[tool.ruff.lint.per-file-ignores]
+"**/tests/**" = ["S101"]

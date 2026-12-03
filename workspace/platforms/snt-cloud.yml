@@ -4,7 +4,7 @@ platform:
   alias: "顺天"
   # account: "781279079267"           # DO NOT EXPOSE since will be overlayed 
   # region: "ap-southeast-2"          # DO NOT EXPOSE since will be overlayed 
-  description: "平台根账号"  
+  description: "platform management account"  
   tags:
     platform_code: "snt"
     region: "ap-southeast-2"

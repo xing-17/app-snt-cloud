@@ -1,0 +1,3 @@
+module:
+  code: "storage"
+  description: "storage resources of the platform"

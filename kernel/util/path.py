@@ -1,7 +1,7 @@
 from __future__ import annotations
 
+from collections.abc import Iterator
 from pathlib import Path
-from typing import Iterator
 
 
 class IPath:
@@ -49,7 +49,8 @@ class IPath:
     ) -> Path:
         _path: Path = Path(path).expanduser().resolve()
         if check and not _path.is_file():
-            raise FileNotFoundError(f"File not found: {_path}")
+            _msg: str = f"File not found: {_path}"
+            raise FileNotFoundError(_msg)
         if ensure and not _path.exists():
             _path.touch()
         return _path
@@ -62,9 +63,13 @@ class IPath:
     ) -> Path:
         _path: Path = Path(path).expanduser().resolve()
         if check and not _path.is_dir():
-            raise FileNotFoundError(f"Directory not found: {_path}")
+            _msg: str = f"Directory not found: {_path}"
+            raise FileNotFoundError(_msg)
         if ensure and not _path.exists():
-            _path.mkdir(parents=True, exist_ok=True)
+            _path.mkdir(
+                parents=True,
+                exist_ok=True,
+            )
         return _path
 
     @staticmethod

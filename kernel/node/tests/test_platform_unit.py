@@ -4,14 +4,17 @@ from pathlib import Path
 
 import pytest
 
-from kernel.project.node import (
+from kernel.node import (
     Account,
     DuplicateError,
     Module,
     NotFoundError,
     Platform,
 )
-from kernel.project.profile import PlatformProfile, ProfileError
+from kernel.profile import (
+    PlatformProfile,
+    ProfileError,
+)
 
 
 def _make_platform(root: Path, code: str = "snt") -> Path:

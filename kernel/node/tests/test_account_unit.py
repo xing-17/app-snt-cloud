@@ -2,8 +2,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from kernel.project.node import Account
-from kernel.project.profile import AccountProfile
+from kernel.node import Account
+from kernel.profile import AccountProfile
 
 
 def _make_account(root: Path, dirname: str, text: str) -> Path:

@@ -3,7 +3,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import ClassVar, cast
 
-from kernel.project.profile.platform import PlatformProfile
+from kernel.profile.platform import PlatformProfile
 from kernel.util.path import IPath
 
 from ._base import BaseNode

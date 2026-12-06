@@ -3,7 +3,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import ClassVar, cast
 
-from kernel.project.profile.account import AccountProfile
+from kernel.profile.account import AccountProfile
 
 from ._base import BaseNode
 

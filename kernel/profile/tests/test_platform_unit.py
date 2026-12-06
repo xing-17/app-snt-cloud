@@ -5,7 +5,7 @@ from pathlib import Path
 import pytest
 from pydantic import ValidationError
 
-from kernel.project.profile import PlatformProfile
+from kernel.profile import PlatformProfile
 
 
 class TestPlatformProfile:

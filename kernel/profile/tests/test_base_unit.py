@@ -5,7 +5,7 @@ from pathlib import Path
 import pytest
 from pydantic import ValidationError
 
-from kernel.project.profile import BaseProfile, PlatformProfile, ProfileError
+from kernel.profile import BaseProfile, PlatformProfile, ProfileError
 
 
 def _write(tmp_path: Path, text: str, name: str = "platform.yml") -> Path:

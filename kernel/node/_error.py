@@ -11,3 +11,7 @@ class DuplicateError(NodeError):
 
 class NotFoundError(NodeError):
     """Raised when a node is not found."""
+
+
+class DependencyCycleError(NodeError):
+    """Raised when module `upstream_modules` entries form a cycle."""

@@ -2,8 +2,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from kernel.project.node import Module
-from kernel.project.profile import ModuleProfile
+from kernel.node import Module
+from kernel.profile import ModuleProfile
 
 
 def _make_module(root: Path, dirname: str, text: str) -> Path:
@@ -21,11 +21,11 @@ class TestModule:
         _home = _make_module(
             tmp_path,
             "m",
-            "module:\n  code: net\n  depends_on: [base]\n",
+            "module:\n  code: net\n  upstream_modules: [base]\n",
         )
         _node = Module(_home)
         assert isinstance(_node.profile, ModuleProfile)
-        assert _node.profile.depends_on == ("base",)
+        assert _node.profile.upstream_modules == ("base",)
 
     def test_endpoint_path(self, tmp_path: Path):
         _home = _make_module(tmp_path, "m", "module:\n  code: net\n")

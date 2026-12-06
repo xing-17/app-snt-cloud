@@ -7,7 +7,7 @@ from typing import (
     Self,
 )
 
-from kernel.project.profile._base import BaseProfile
+from kernel.profile._base import BaseProfile
 from kernel.util.envfile import IEnvfile
 from kernel.util.path import IPath
 

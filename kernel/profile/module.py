@@ -28,7 +28,7 @@ class ModuleProfile(BaseProfile):
 
     Args:
     ----------
-    depends_on (list[str]):
+    upstream_modules (list[str]):
         Codes of the modules that must come before this one, default is empty.
         No duplicates, and not the module's own code. Whether they exist and
         whether they form a cycle is checked at platform level, not here.
@@ -44,12 +44,12 @@ class ModuleProfile(BaseProfile):
     # [parent]: resources(Mapping[str, Any]) = {}
     # [parent]: tags(Mapping[str, str]) = {}
 
-    depends_on: tuple[str, ...] = Field(
+    upstream_modules: tuple[str, ...] = Field(
         default=(),
-        description="Codes of module dependencies, default is empty",
+        description="Codes of upstream modules, default is empty",
     )
 
-    @field_validator("depends_on")
+    @field_validator("upstream_modules")
     @classmethod
     def _check_unique(
         cls,
@@ -58,13 +58,13 @@ class ModuleProfile(BaseProfile):
         _dups: list[str] = sorted({c for c in v if v.count(c) > 1})
         if _dups:
             _expr: str = ", ".join(_dups)
-            _msg: str = f"depends_on has duplicates: {_expr}"
+            _msg: str = f"upstream_modules has duplicates: {_expr}"
             raise ValueError(_msg)
         return v
 
     @model_validator(mode="after")
     def _check_not_self(self) -> Self:
-        if self.code in self.depends_on:
+        if self.code in self.upstream_modules:
             _msg: str = f"module '{self.code}' cannot depend on itself"
             raise ValueError(_msg)
         return self

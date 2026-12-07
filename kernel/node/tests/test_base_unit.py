@@ -4,11 +4,11 @@ from pathlib import Path
 
 import pytest
 
-from kernel.node import (
-    Account,
+from kernel.node._errors import (
     DuplicateError,
     NodeError,
 )
+from kernel.node.account import Account
 from kernel.profile import ProfileError
 
 _ACCOUNT_YML = (

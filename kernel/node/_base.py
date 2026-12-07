@@ -11,7 +11,7 @@ from kernel.profile._base import BaseProfile
 from kernel.util.envfile import IEnvfile
 from kernel.util.path import IPath
 
-from ._error import DuplicateError
+from ._errors import DuplicateError
 
 
 class BaseNode:

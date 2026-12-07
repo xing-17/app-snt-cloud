@@ -1,9 +1,15 @@
 from __future__ import annotations
 
 from ._base import BaseNode
-from ._error import DependencyCycleError, DuplicateError, NodeError, NotFoundError
+from ._errors import (
+    DependencyCycleError,
+    DuplicateError,
+    NodeError,
+    NotFoundError,
+)
 from .account import Account
 from .module import Module
+from .modulesgraph import ModulesGraph
 from .platform import Platform
 
 __all__ = [
@@ -15,4 +21,5 @@ __all__ = [
     "NodeError",
     "NotFoundError",
     "Platform",
+    "ModulesGraph",
 ]

@@ -11,6 +11,7 @@ from .account import Account
 from .module import Module
 from .modulesgraph import ModulesGraph
 from .platform import Platform
+from .stackcoord import StackCoord
 from .workspace import Workspace
 
 __all__ = [
@@ -23,5 +24,6 @@ __all__ = [
     "NodeError",
     "NotFoundError",
     "Platform",
+    "StackCoord",
     "Workspace",
 ]

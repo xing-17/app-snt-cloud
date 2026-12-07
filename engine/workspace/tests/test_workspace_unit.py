@@ -9,6 +9,7 @@ from engine.profile._errors import ProfileError
 from engine.workspace import workspace as workspace_module
 from engine.workspace._errors import DuplicateError, NotFoundError
 from engine.workspace.platform import Platform
+from engine.workspace.stackcoord import StackCoord
 from engine.workspace.workspace import Workspace
 
 
@@ -40,6 +41,21 @@ def _add_platform(home: Path, dirname: str, code: str) -> Path:
         encoding="utf-8",
     )
     return _dir
+
+
+def _add_account(platform_dir: Path, code: str) -> None:
+    _dir = platform_dir / "accounts" / code
+    _dir.mkdir(parents=True)
+    (_dir / "account.yml").write_text(
+        f"account:\n  code: {code}\n  account: '123456789012'\n  region: ap-southeast-2\n",
+        encoding="utf-8",
+    )
+
+
+def _add_module(platform_dir: Path, code: str) -> None:
+    _dir = platform_dir / "modules" / code
+    _dir.mkdir(parents=True)
+    (_dir / "module.yml").write_text(f"module:\n  code: {code}\n", encoding="utf-8")
 
 
 class TestInit:
@@ -121,4 +137,51 @@ class TestPlatforms:
         _home = _make_workspace(tmp_path)
         (_home / "platforms" / "broken").mkdir()
         with pytest.raises(ProfileError, match="File not found"):
+            open_workspace(_home)
+
+
+class TestStackCoords:
+    def test_empty_workspace_has_no_stacks(self, tmp_path: Path, open_workspace):
+        _workspace = open_workspace(_make_workspace(tmp_path))
+        assert _workspace.stackcoords == []
+        assert _workspace.stacknames == []
+
+    def test_collects_stacks_of_all_platforms(self, tmp_path: Path, open_workspace):
+        _home = _make_workspace(tmp_path)
+        _p1 = _add_platform(_home, "x", "p1")
+        _p2 = _add_platform(_home, "y", "p2")
+        _add_account(_p1, "a1")
+        _add_module(_p1, "m1")
+        _add_account(_p2, "a2")
+        _add_module(_p2, "m2")
+        _workspace = open_workspace(_home)
+        assert sorted(_workspace.stacknames) == [
+            "p1-a1-m1-stack",
+            "p2-a2-m2-stack",
+        ]
+        assert {_c.platform for _c in _workspace.stackcoords} == {"p1", "p2"}
+
+    def test_find_stackcoord(self, tmp_path: Path, open_workspace):
+        _home = _make_workspace(tmp_path)
+        _p1 = _add_platform(_home, "x", "p1")
+        _add_account(_p1, "a1")
+        _add_module(_p1, "m1")
+        _coord = open_workspace(_home).find_stackcoord("p1-a1-m1-stack")
+        assert _coord == StackCoord(platform="p1", account="a1", module="m1")
+
+    def test_find_stackcoord_not_found(self, tmp_path: Path, open_workspace):
+        _workspace = open_workspace(_make_workspace(tmp_path))
+        with pytest.raises(NotFoundError, match="Stack.*nope"):
+            _workspace.find_stackcoord("nope")
+
+    def test_duplicate_stackname_across_platforms_raises(self, tmp_path: Path, open_workspace):
+        # p/a/b-c and p-a/b/c both give `p-a-b-c-stack`
+        _home = _make_workspace(tmp_path)
+        _p1 = _add_platform(_home, "x", "p")
+        _add_account(_p1, "a")
+        _add_module(_p1, "b-c")
+        _p2 = _add_platform(_home, "y", "p-a")
+        _add_account(_p2, "b")
+        _add_module(_p2, "c")
+        with pytest.raises(DuplicateError, match="Duplicate stack name.*p-a-b-c-stack"):
             open_workspace(_home)

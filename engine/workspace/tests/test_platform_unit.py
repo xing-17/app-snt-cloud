@@ -14,6 +14,7 @@ from engine.workspace import (
     Module,
     ModulesGraph,
     Platform,
+    StackCoord,
 )
 from engine.workspace._errors import (
     DuplicateError,
@@ -176,6 +177,56 @@ class TestModules:
         _platform = Platform(_home)
         assert _platform.get_account("same").kind == "account"
         assert _platform.get_module("same").kind == "module"
+
+
+class TestStackCoords:
+    def test_empty_platform_has_no_stacks(self, tmp_path: Path):
+        _platform = Platform(_make_platform(tmp_path))
+        assert _platform.stackcoords == []
+        assert _platform.stacknames == []
+
+    def test_one_stack_per_account_and_module(self, tmp_path: Path):
+        _home = _make_platform(tmp_path)
+        _add_account(_home, "x", "a1")
+        _add_account(_home, "y", "a2")
+        _add_module(_home, "m", "m1")
+        _add_module(_home, "n", "m2")
+        _coords = Platform(_home).stackcoords
+        assert {(_c.platform, _c.account, _c.module) for _c in _coords} == {
+            ("snt", "a1", "m1"),
+            ("snt", "a1", "m2"),
+            ("snt", "a2", "m1"),
+            ("snt", "a2", "m2"),
+        }
+
+    def test_keyed_by_stackname(self, tmp_path: Path):
+        _home = _make_platform(tmp_path)
+        _add_account(_home, "x", "a1")
+        _add_module(_home, "m", "m1")
+        _platform = Platform(_home)
+        assert _platform.stacknames == ["snt-a1-m1-stack"]
+
+    def test_get_stackcoord(self, tmp_path: Path):
+        _home = _make_platform(tmp_path)
+        _add_account(_home, "x", "a1")
+        _add_module(_home, "m", "m1")
+        _coord = Platform(_home).get_stackcoord("snt-a1-m1-stack")
+        assert _coord == StackCoord(platform="snt", account="a1", module="m1")
+
+    def test_get_stackcoord_not_found(self, tmp_path: Path):
+        _platform = Platform(_make_platform(tmp_path))
+        with pytest.raises(NotFoundError, match="Stack.*nope"):
+            _platform.get_stackcoord("nope")
+
+    def test_duplicate_stackname_raises(self, tmp_path: Path):
+        # account `a-b` + module `c` and account `a` + module `b-c` both give `snt-a-b-c-stack`
+        _home = _make_platform(tmp_path)
+        _add_account(_home, "x", "a-b")
+        _add_account(_home, "y", "a")
+        _add_module(_home, "m", "c")
+        _add_module(_home, "n", "b-c")
+        with pytest.raises(DuplicateError, match="Duplicate stack name.*snt-a-b-c-stack"):
+            Platform(_home)
 
 
 class TestModulesGraph:

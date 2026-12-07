@@ -1,8 +1,7 @@
 from __future__ import annotations
 
+from functools import cache
 from pathlib import Path
-
-from engine.util.path import IPath
 
 from ._errors import NotFoundError
 from .platform import Platform
@@ -12,8 +11,9 @@ class Workspace:
     """
     The app root and the platforms under it.
 
-    Platforms are loaded once at construction. Unlike a platform's own
-    `accounts/` and `modules/`, `platforms/` is not created if missing.
+    The workspace is always the app root, two levels above this file. Platforms
+    are loaded once at construction; a missing `platforms/` directory yields no
+    platforms and is not created. Use `Workspace.load()` for a cached instance.
 
     Files:
     ----------
@@ -22,63 +22,59 @@ class Workspace:
     <home>/platforms/<platform name>/platform.env
     ```
 
-    Args:
-    ----------
-    path (str | Path | None):
-        Workspace directory, defaults to the app root
-
     Attributes:
     ----------
-    home (Path):
-        Class-level default workspace directory, the app root
     homepath (Path):
-        Resolved workspace directory
+        The app root
     platforms_path (Path):
         `<home>/platforms`
-    platforms (dict[str, Platform]):
-        Platforms keyed by code
+    platforms (list[Platform]):
+        All platforms, property
+    platform_codes (list[str]):
+        Codes of all platforms, property
 
     Raises:
     ----------
-    FileNotFoundError:
-        The workspace directory or its `platforms/` directory does not exist
     DuplicateError:
         Two platforms share a code
     ProfileError:
         A platform's `platform.yml` is missing or invalid
+    NotFoundError:
+        `get_platform` is given an unknown code
 
     """
 
-    # This file is engine/core/workspace.py,
-    # so the app root is two levels above
-    home: Path = Path(__file__).parent / "../.."
+    def __init__(self) -> None:
+        # This file is engine/workspace/workspace.py,
+        # so the app root is two levels above
+        self.homepath: Path = Path(__file__).resolve().parents[2]
+        self.platforms_path: Path = self.homepath / "platforms"
+        self._platforms_table: dict[str, Platform] = Platform.collect(self.platforms_path)
 
-    def __init__(
-        self,
-        path: str | Path | None = None,
-    ) -> None:
-        self.homepath: Path = IPath.resolve_dir(
-            path=path or self.home,
-            check=True,
-        )
-        self.platforms_path: Path = IPath.resolve_dir(
-            path=self.homepath / "platforms",
-            check=True,
-        )
-        self._platforms_table: dict[str, Platform] = Platform.collect(
-            path=self.platforms_path,
-        )
+    @classmethod
+    @cache
+    def load(cls) -> Workspace:
+        """
+        Load the default workspace, using the class-level cache.
+        All subsequent calls to `Workspace.load()` will return the cached instance.
+
+        """
+        return cls()
 
     @property
     def platforms(self) -> list[Platform]:
         return list(self._platforms_table.values())
+
+    @property
+    def platform_codes(self) -> list[str]:
+        return list(self._platforms_table.keys())
 
     def get_platform(
         self,
         code: str,
     ) -> Platform:
         _result: Platform | None = self._platforms_table.get(code)
-        if not _result:
+        if _result is None:
             _msg: str = f"Platform with code '{code}' not found"
             raise NotFoundError(_msg)
         return _result

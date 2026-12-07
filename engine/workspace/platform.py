@@ -44,17 +44,14 @@ class Platform(BaseNode):
         `<home>/accounts`, created if missing
     modules_path (Path):
         `<home>/modules`, created if missing
-    accounts_table (dict[str, Account]):
-        Accounts keyed by code
-    modules_table (dict[str, Module]):
-        Modules keyed by code
-    modules_graph (ModulesGraph):
-        Dependency graph built once from `modules_table`; treat both as read-only,
-        the graph is not rebuilt if the table changes
     accounts (list[Account]):
         All accounts, property
+    account_codes (list[str]):
+        Codes of all accounts, property
     modules (list[Module]):
         All modules, property
+    module_codes (list[str]):
+        Codes of all modules, property
 
     Raises:
     ----------
@@ -108,8 +105,16 @@ class Platform(BaseNode):
         return list(self._accounts_table.values())
 
     @property
+    def account_codes(self) -> list[str]:
+        return list(self._accounts_table.keys())
+
+    @property
     def modules(self) -> list[Module]:
         return list(self._modules_table.values())
+
+    @property
+    def module_codes(self) -> list[str]:
+        return list(self._modules_table.keys())
 
     def get_account(
         self,

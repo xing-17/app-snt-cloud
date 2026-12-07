@@ -77,6 +77,8 @@ class TestInit:
         _platform = Platform(_make_platform(tmp_path))
         assert _platform.accounts == []
         assert _platform.modules == []
+        assert _platform.account_codes == []
+        assert _platform.module_codes == []
 
     def test_missing_profile_raises(self, tmp_path: Path):
         (tmp_path / "platform").mkdir()
@@ -98,6 +100,12 @@ class TestAccounts:
         _add_account(_home, "x", "a1")
         _platform = Platform(_home)
         assert _platform.accounts == [_platform.get_account("a1")]
+
+    def test_account_codes(self, tmp_path: Path):
+        _home = _make_platform(tmp_path)
+        _add_account(_home, "x", "a1")
+        _add_account(_home, "y", "a2")
+        assert sorted(Platform(_home).account_codes) == ["a1", "a2"]
 
     def test_get_account(self, tmp_path: Path):
         _home = _make_platform(tmp_path)
@@ -137,6 +145,12 @@ class TestModules:
         _add_module(_home, "x", "m1")
         _platform = Platform(_home)
         assert _platform.modules == [_platform.get_module("m1")]
+
+    def test_module_codes(self, tmp_path: Path):
+        _home = _make_platform(tmp_path)
+        _add_module(_home, "x", "m1")
+        _add_module(_home, "y", "m2")
+        assert sorted(Platform(_home).module_codes) == ["m1", "m2"]
 
     def test_get_module(self, tmp_path: Path):
         _home = _make_platform(tmp_path)

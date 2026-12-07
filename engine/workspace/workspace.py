@@ -2,8 +2,10 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from engine.node.platform import Platform
 from engine.util.path import IPath
+
+from ._errors import NotFoundError
+from .platform import Platform
 
 
 class Workspace:
@@ -16,7 +18,8 @@ class Workspace:
     Files:
     ----------
     ```
-    <home>/platforms/<platform name>/
+    <home>/platforms/<platform name>/platform.yml
+    <home>/platforms/<platform name>/platform.env
     ```
 
     Args:
@@ -62,6 +65,20 @@ class Workspace:
             path=self.homepath / "platforms",
             check=True,
         )
-        self.platforms: dict[str, Platform] = Platform.collect(
+        self._platforms_table: dict[str, Platform] = Platform.collect(
             path=self.platforms_path,
         )
+
+    @property
+    def platforms(self) -> list[Platform]:
+        return list(self._platforms_table.values())
+
+    def get_platform(
+        self,
+        code: str,
+    ) -> Platform:
+        _result: Platform | None = self._platforms_table.get(code)
+        if not _result:
+            _msg: str = f"Platform with code '{code}' not found"
+            raise NotFoundError(_msg)
+        return _result

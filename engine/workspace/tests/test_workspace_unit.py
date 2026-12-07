@@ -4,9 +4,9 @@ from pathlib import Path
 
 import pytest
 
-from engine.node._errors import DuplicateError
-from engine.node.platform import Platform
 from engine.profile._errors import ProfileError
+from engine.workspace._errors import DuplicateError, NotFoundError
+from engine.workspace.platform import Platform
 from engine.workspace.workspace import Workspace
 
 
@@ -64,29 +64,34 @@ class TestInit:
 
 class TestPlatforms:
     def test_empty_workspace_has_no_platforms(self, tmp_path: Path):
-        assert Workspace(_make_workspace(tmp_path)).platforms == {}
+        assert Workspace(_make_workspace(tmp_path)).platforms == []
 
-    def test_platforms_keyed_by_code(self, tmp_path: Path):
+    def test_platforms_loaded(self, tmp_path: Path):
         _home = _make_workspace(tmp_path)
         _add_platform(_home, "x", "p1")
         _add_platform(_home, "y", "p2")
-        _platforms = Workspace(_home).platforms
-        assert set(_platforms) == {"p1", "p2"}
-        assert all(isinstance(_p, Platform) for _p in _platforms.values())
-        assert _platforms["p1"].code == "p1"
+        _workspace = Workspace(_home)
+        assert {_p.code for _p in _workspace.platforms} == {"p1", "p2"}
+        assert all(isinstance(_p, Platform) for _p in _workspace.platforms)
+        assert _workspace.get_platform("p1").code == "p1"
 
     def test_skips_hidden_and_underscore_dirs(self, tmp_path: Path):
         _home = _make_workspace(tmp_path)
         _add_platform(_home, "x", "p1")
         _add_platform(_home, "_draft", "p2")
         _add_platform(_home, ".cache", "p3")
-        assert list(Workspace(_home).platforms) == ["p1"]
+        assert [_p.code for _p in Workspace(_home).platforms] == ["p1"]
 
     def test_ignores_plain_files(self, tmp_path: Path):
         _home = _make_workspace(tmp_path)
         _add_platform(_home, "x", "p1")
         (_home / "platforms" / "README.md").write_text("hi", encoding="utf-8")
-        assert list(Workspace(_home).platforms) == ["p1"]
+        assert [_p.code for _p in Workspace(_home).platforms] == ["p1"]
+
+    def test_get_platform_not_found(self, tmp_path: Path):
+        _workspace = Workspace(_make_workspace(tmp_path))
+        with pytest.raises(NotFoundError, match="Platform.*'nope'"):
+            _workspace.get_platform("nope")
 
     def test_duplicate_platform_code_raises(self, tmp_path: Path):
         _home = _make_workspace(tmp_path)

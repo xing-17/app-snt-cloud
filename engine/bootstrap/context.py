@@ -6,7 +6,10 @@ import re
 from re import Pattern
 from typing import Any, ClassVar
 
-from engine.workspace import Account, Platform
+from engine.workspace import (
+    Account,
+    Platform,
+)
 
 from ._errors import BootstrapError
 
@@ -46,7 +49,6 @@ class BootstrapContext:
 
     default_parent_role: ClassVar[str] = "PulumiDeployParentRole"
     bucket_pattern: ClassVar[Pattern[str]] = re.compile(r"^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$")
-    # Bump when bootstrap starts creating something new, so cached skips are dropped
     version: ClassVar[int] = 1
 
     def __init__(

@@ -1,0 +1,31 @@
+# Policies of the parent role, each one an IAM policy document. Edit and run bootstrap
+# again: an existing role is updated when its policy differs from this file.
+# `{{ state_bucket }}`, `{{ account_id }}` and `{{ region }}` are filled in.
+
+# Who may assume the role
+trust:
+  Version: "2012-10-17"
+  Statement:
+    - Effect: Allow
+      Principal:
+        AWS: "arn:aws:iam::{{ account_id }}:root"
+      Action: sts:AssumeRole
+
+# What the role may do
+permissions:
+  Version: "2012-10-17"
+  Statement:
+    - Sid: StateBucketList
+      Effect: Allow
+      Action:
+        - s3:ListBucket
+        - s3:GetBucketLocation
+      Resource: "arn:aws:s3:::{{ state_bucket }}"
+
+    - Sid: StateObjects
+      Effect: Allow
+      Action:
+        - s3:GetObject
+        - s3:PutObject
+        - s3:DeleteObject
+      Resource: "arn:aws:s3:::{{ state_bucket }}/*"

@@ -69,3 +69,38 @@ class TestAccountProfile:
         _data = _obj.resources["bucket"]["data"]
         assert _data["name"] == "snt-cloud-prod-data"
         assert _data["region"] == "ap-southeast-2"
+
+    def test_bootstrap_defaults_to_empty(self):
+        _obj = AccountProfile(code="prod", account="758600746430", region="ap-southeast-2")
+        assert _obj.bootstrap.state_bucket is None
+        assert _obj.bootstrap.parent_role is None
+
+    def test_bootstrap_from_yaml(self, tmp_path: Path):
+        _target = tmp_path / "account.yml"
+        _target.write_text(
+            "account:\n  code: prod\n  account: '758600746430'\n  region: ap-southeast-2\n"
+            "  bootstrap:\n    state_bucket: my-states\n    parent_role: MyParent\n",
+            encoding="utf-8",
+        )
+        _obj = AccountProfile.from_yaml(_target)
+        assert _obj.bootstrap.state_bucket == "my-states"
+        assert _obj.bootstrap.parent_role == "MyParent"
+
+    @pytest.mark.parametrize("value", ["A", "Upper-Case", "-lead", "trail-", "x"])
+    def test_bootstrap_rejects_bad_bucket_name(self, value: str):
+        with pytest.raises(ValidationError):
+            AccountProfile(
+                code="prod",
+                account="758600746430",
+                region="ap-southeast-2",
+                bootstrap={"state_bucket": value},  # type: ignore[arg-type]
+            )
+
+    def test_bootstrap_rejects_unknown_key(self):
+        with pytest.raises(ValidationError):
+            AccountProfile(
+                code="prod",
+                account="758600746430",
+                region="ap-southeast-2",
+                bootstrap={"unknown": "x"},  # type: ignore[arg-type]
+            )

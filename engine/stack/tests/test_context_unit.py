@@ -173,7 +173,9 @@ class TestFromStackcoord:
 
     def test_defaults_to_loaded_workspace(self, default_workspace: Workspace):
         _coord = StackCoord(platform="snt", account="prod", module="storage")
-        assert StackContext.from_stackcoord(_coord).platform is default_workspace.get_platform("snt")
+        assert StackContext.from_stackcoord(_coord).platform is default_workspace.get_platform(
+            "snt"
+        )
 
     def test_unknown_platform_raises(self, workspace: Workspace):
         with pytest.raises(NotFoundError, match="Platform.*'nope'"):

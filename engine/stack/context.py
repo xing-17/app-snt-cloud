@@ -191,7 +191,9 @@ class StackContext:
     ) -> StackCoord:
         # Upstreams are the same account's stacks of the modules declared in `upstream_modules`
         if module not in self.module.profile.upstream_modules:
-            _msg: str = f"Module '{self.module.code}' does not declare '{module}' in upstream_modules"
+            _msg: str = (
+                f"Module '{self.module.code}' does not declare '{module}' in upstream_modules"
+            )
             raise NotFoundError(_msg)
         return self.stackcoord.with_module(module)
 

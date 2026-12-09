@@ -57,7 +57,9 @@ class TestInit:
     def test_reference_points_at_the_stack(
         self, upstream: StackUpstream, fake_reference: type[_FakeReference]
     ):
-        assert fake_reference.instances[0].stack_name == "organization/network/snt-prod-network-stack"
+        assert (
+            fake_reference.instances[0].stack_name == "organization/network/snt-prod-network-stack"
+        )
 
     def test_different_modules_get_different_reference_names(
         self, fake_reference: type[_FakeReference]
@@ -84,4 +86,3 @@ class TestRequire:
     ):
         assert upstream.require("vpc/main/id") == "require:vpc/main/id"
         assert fake_reference.instances[0].calls == [("require", "vpc/main/id")]
-

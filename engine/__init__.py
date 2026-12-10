@@ -1,8 +1,8 @@
 """
 Engine of the snt cloud platform on AWS.
 
-Subpackages are imported explicitly, e.g. `from engine.stack import StackFramework`;
-nothing is re-exported here, so importing `engine` stays free of heavy dependencies.
+Every public class of the subpackages is re-exported here, e.g.
+`from engine import StackFramework`; the subpackage path works as well.
 
 Subpackages:
 ----------
@@ -23,11 +23,106 @@ Subpackages:
 
 from __future__ import annotations
 
+from .bootstrap import (
+    Bootstrap,
+    BootstrapContext,
+    BootstrapError,
+    BootstrapResult,
+)
+from .package import (
+    BasePackageItem,
+    GithubRepo,
+    PackageItemDef,
+    PackageItemFactory,
+    PackageItemKey,
+    PackageItemKind,
+    PackageMetadata,
+    PackageStore,
+    PYPICode,
+    PYPIWheel,
+)
+from .profile import (
+    AccountBootstrap,
+    AccountProfile,
+    BaseProfile,
+    ModuleProfile,
+    PlatformProfile,
+    ProfileError,
+)
+from .stack import (
+    StackComponent,
+    StackContext,
+    StackError,
+    StackFramework,
+    StackOutputError,
+    StackOutputs,
+    StackProgram,
+    StackUpstream,
+)
+from .util import (
+    IEnvfile,
+    IEnviron,
+    IPath,
+    IPip,
+    ITime,
+)
+from .workspace import (
+    Account,
+    BaseNode,
+    DependencyCycleError,
+    DuplicateError,
+    Module,
+    ModulesGraph,
+    NodeError,
+    NotFoundError,
+    Platform,
+    StackCoord,
+    Workspace,
+)
+
 __all__ = [
-    "bootstrap",
-    "package",
-    "profile",
-    "stack",
-    "util",
-    "workspace",
+    "Account",
+    "AccountBootstrap",
+    "AccountProfile",
+    "BaseNode",
+    "BasePackageItem",
+    "BaseProfile",
+    "Bootstrap",
+    "BootstrapContext",
+    "BootstrapError",
+    "BootstrapResult",
+    "DependencyCycleError",
+    "DuplicateError",
+    "GithubRepo",
+    "IEnvfile",
+    "IEnviron",
+    "IPath",
+    "IPip",
+    "ITime",
+    "Module",
+    "ModuleProfile",
+    "ModulesGraph",
+    "NodeError",
+    "NotFoundError",
+    "PackageItemDef",
+    "PackageItemFactory",
+    "PackageItemKey",
+    "PackageItemKind",
+    "PackageMetadata",
+    "PackageStore",
+    "Platform",
+    "PlatformProfile",
+    "ProfileError",
+    "PYPICode",
+    "PYPIWheel",
+    "StackComponent",
+    "StackContext",
+    "StackCoord",
+    "StackError",
+    "StackFramework",
+    "StackOutputError",
+    "StackOutputs",
+    "StackProgram",
+    "StackUpstream",
+    "Workspace",
 ]

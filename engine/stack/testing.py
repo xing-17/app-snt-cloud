@@ -13,14 +13,16 @@ import pytest
 from .context import StackContext
 from .framework import StackFramework
 
+_owned_loop: asyncio.AbstractEventLoop | None = None
+
 
 def _ensure_event_loop() -> None:
-    try:
-        _loop: asyncio.AbstractEventLoop | None = asyncio.get_event_loop()
-    except RuntimeError:
-        _loop = None
-    if _loop is None or _loop.is_closed():
-        asyncio.set_event_loop(asyncio.new_event_loop())
+    # One loop for all engines: closing one drops coroutines Pulumi still has pending.
+    # Owned here because `get_event_loop()` is deprecated when none is current.
+    global _owned_loop
+    if _owned_loop is None or _owned_loop.is_closed():
+        _owned_loop = asyncio.new_event_loop()
+    asyncio.set_event_loop(_owned_loop)
 
 
 @dataclass(frozen=True)

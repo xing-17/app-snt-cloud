@@ -52,6 +52,29 @@ class GithubRepo(BasePackageItem):
         fetch (dict):
             writes a shallow checkout without `.git` into `dest` and returns `{"sha": ...}`
 
+    Example:
+    ----------
+        ```python
+        from pathlib import Path
+
+        from engine.package.item.github_repo import GithubRepo
+
+        # HTTPS and SSH urls are both accepted
+        _item = GithubRepo(name="requests", url="https://github.com/psf/requests", ref="v2.32.3")
+        _item = GithubRepo(name="requests", url="git@github.com:psf/requests.git")  # ref defaults to HEAD
+
+        _item.owner  # "psf"
+        _item.repo  # "requests"
+        _item.key  # github_repo/requests
+
+        # Fetch into an existing empty directory; the commit is the resolved ref
+        _facts = _item.fetch(Path("/tmp/requests"))  # {"sha": "<40-char commit sha>"}
+
+        # Anything else is rejected
+        GithubRepo(name="x", url="https://gitlab.com/a/b")  # ValidationError
+        GithubRepo(name="x", url="https://github.com/a/b", ref="../main")  # ValidationError
+        ```
+
     """
 
     kind: Literal[PackageItemKind.GITHUB_REPO] = PackageItemKind.GITHUB_REPO

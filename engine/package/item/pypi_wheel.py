@@ -45,6 +45,31 @@ class PYPIWheel(BasePackageItem):
             the version comes from the filename, the requirements from the wheel's `METADATA`.
             Raises `RuntimeError` when the wheel is not the requested distribution
 
+    Example:
+    ----------
+        ```python
+        from pathlib import Path
+
+        from engine.package.item.pypi_wheel import PYPIWheel
+
+        # The target is part of the name: the same package differs per interpreter and platform
+        _item = PYPIWheel(
+            name="numpy-py311-linux",
+            package="numpy",
+            version="2.1.0",
+            py_version="3.11",
+            platform="manylinux2014_x86_64",
+        )
+
+        # Fetch into an existing empty directory; the wheel is written as a single file
+        _facts = _item.fetch(Path("/tmp/numpy"))
+        # {"version": "2.1.0", "filename": "numpy-2.1.0-cp311-cp311-manylinux_2_17_x86_64.manylinux2014_x86_64.whl",
+        #  "requires_python": ">=3.10", "requires_dist": []}
+
+        # Malformed targets are rejected
+        PYPIWheel(name="x", package="numpy", py_version="3", platform="linux")  # ValidationError
+        ```
+
     """
 
     kind: Literal[PackageItemKind.PYPI_WHEEL] = PackageItemKind.PYPI_WHEEL

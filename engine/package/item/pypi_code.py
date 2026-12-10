@@ -41,6 +41,25 @@ class PYPICode(BasePackageItem):
             the filename for name and version when there is none. Raises `RuntimeError` when
             the archive is not the requested distribution
 
+    Example:
+    ----------
+        ```python
+        from pathlib import Path
+
+        from engine.package.item.pypi_code import PYPICode
+
+        _item = PYPICode(name="requests", package="requests", version="2.32.3")
+        _latest = PYPICode(name="requests-latest", package="requests")  # latest version
+
+        # Fetch into an existing empty directory
+        _facts = _item.fetch(Path("/tmp/requests"))
+        # {"version": "2.32.3", "filename": "requests-2.32.3.tar.gz",
+        #  "requires_python": ">=3.8", "requires_dist": ["charset_normalizer<4,>=2", ...]}
+
+        # Build from a mapping, e.g. loaded from a config file
+        PYPICode.from_mapping({"kind": "pypi_code", "name": "demo", "package": "requests"})
+        ```
+
     """
 
     kind: Literal[PackageItemKind.PYPI_CODE] = PackageItemKind.PYPI_CODE

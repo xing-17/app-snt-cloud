@@ -6,6 +6,7 @@ from typing import Any
 import pulumi
 import pytest
 
+from engine.stack._errors import StackOutputError
 from engine.stack.component import StackComponent
 from engine.stack.outputs import StackOutputs
 
@@ -146,3 +147,18 @@ class TestDone:
         _b = Bucket(stack, "b")  # type: ignore[arg-type]
         _a.outputs["only/a"] = "1"
         assert "only/a" not in _b.outputs
+
+    def test_duplicate_key_raises(self, recorded, stack: _FakeStack):
+        _component = Bucket(stack, "data")  # type: ignore[arg-type]
+        _component.outputs["existing"] = "other"
+        with pytest.raises(StackOutputError, match="Duplicate key existing"):
+            _component.done()
+
+    def test_duplicate_key_is_not_registered_or_merged(self, recorded, stack: _FakeStack):
+        _component = Bucket(stack, "data")  # type: ignore[arg-type]
+        _component.outputs["new/key"] = "n1"
+        _component.outputs["existing"] = "other"
+        with pytest.raises(StackOutputError):
+            _component.done()
+        assert recorded["registered"] == []
+        assert dict(stack.outputs) == {"existing": "e1"}

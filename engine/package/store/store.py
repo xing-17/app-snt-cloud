@@ -64,6 +64,27 @@ class PackageStore:
 
     A key is a `PackageItemKey` or its string form, e.g. `pypi_code/demo`.
 
+    Example:
+    ----------
+        ```python
+        from engine.package.store import PackageStore
+
+        _store = PackageStore.load()
+
+        # Fetch an item; a mapping is built into the item of its `kind`
+        _item = _store.add({"kind": "pypi_code", "name": "demo", "package": "requests", "version": "2.32.3"})
+
+        _store.has("pypi_code/demo")  # True
+        _store.metadata("pypi_code/demo").resolved["filename"]  # e.g. requests-2.32.3.tar.gz
+        _src = _store.resolve("pypi_code/demo")  # directory holding the unpacked source
+
+        # Replace the item with a different one under the same key
+        _store.add({"kind": "pypi_code", "name": "demo", "package": "requests"}, overwrite=True)
+
+        _store.list("pypi_code")  # [PYPICode(name="demo", ...)]
+        _store.remove("pypi_code/demo")
+        ```
+
     """
 
     metafile: ClassVar[str] = ".metafile.json"

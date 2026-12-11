@@ -36,6 +36,9 @@ class ModulesGraph:
             e.g. `graph.upstreams("app", transitive=True)`; modules `ref` depends on
         downstreams (list[Module]):
             e.g. `graph.downstreams("storage")`; modules that depend on `ref`
+        select (list[Module]):
+            e.g. `graph.select("app", upstream=True)`; `ref` and, if asked, all it
+            depends on and all that depends on it, in deploy order
         order (list[Module]):
             e.g. `graph.order(["app"])`; deploy order, upstreams first;
             `graph.order(["storage"], reverse=True)`; destroy order, downstreams first;
@@ -192,6 +195,29 @@ class ModulesGraph:
             )
             return self._sorted(_reached)
         return self._sorted(self._downstreams[_code])
+
+    def select(
+        self,
+        ref: str,
+        upstream: bool = False,
+        downstream: bool = False,
+    ) -> list[Module]:
+        """
+        `ref` plus, if asked, all its transitive upstreams and downstreams.
+
+        Returns:
+        ----------
+            list[Module]:
+                Modules in deploy order, upstreams first
+
+        """
+        _code: str = self._resolve(ref)
+        _selected: set[str] = {_code}
+        if upstream:
+            _selected |= self._reach(_code, self._upstreams)
+        if downstream:
+            _selected |= self._reach(_code, self._downstreams)
+        return self._sorted(_selected)
 
     def order(
         self,

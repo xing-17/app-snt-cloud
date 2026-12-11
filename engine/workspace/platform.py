@@ -57,6 +57,8 @@ class Platform(BaseNode):
         All modules, property
     module_codes (list[str]):
         Codes of all modules, property
+    modules_graph (ModulesGraph):
+        Dependency graph of the modules, property
     stackcoords (list[StackCoord]):
         Coordinates of every account and module pair, property
     stacknames (list[str]):
@@ -127,6 +129,10 @@ class Platform(BaseNode):
     @property
     def module_codes(self) -> list[str]:
         return list(self._modules_table.keys())
+
+    @property
+    def modules_graph(self) -> ModulesGraph:
+        return self._modules_graph
 
     @property
     def stackcoords(self) -> list[StackCoord]:

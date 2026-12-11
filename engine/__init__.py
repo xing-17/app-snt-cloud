@@ -12,6 +12,8 @@ Subpackages:
         package items (PyPI, GitHub) and the store they are fetched into
     profile:
         settings read from the `<kind>.yml` files of an account, platform or module
+    pulumi:
+        the Pulumi CLI aimed at one stack, resolved from platform, account and module codes
     stack:
         Pulumi stack framework: context, components, outputs and program
     util:
@@ -48,6 +50,11 @@ from .profile import (
     ModuleProfile,
     PlatformProfile,
     ProfileError,
+)
+from .pulumi import (
+    PulumiCommand,
+    PulumiError,
+    PulumiPlan,
 )
 from .stack import (
     StackComponent,
@@ -115,6 +122,9 @@ __all__ = [
     "ProfileError",
     "PYPICode",
     "PYPIWheel",
+    "PulumiCommand",
+    "PulumiError",
+    "PulumiPlan",
     "StackComponent",
     "StackContext",
     "StackCoord",

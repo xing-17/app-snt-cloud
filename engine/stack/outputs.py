@@ -33,6 +33,11 @@ class StackOutputs(MutableMapping[str, Any]):
         export (None):
             e.g. `outputs.export()`; `pulumi.export` for each item, or `method`
             when given
+    
+    Example:
+    ----------
+        outputs = StackOutputs.of({"vpc/main/id": vpc.id})
+        outputs.export()
 
     """
 

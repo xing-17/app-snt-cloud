@@ -7,7 +7,7 @@ account:
   region: "ap-southeast-2"
   description: "prod account for snt-cloud"
   bootstrap:
-    state_bucket: "snt-cloud-pulumi-state"
+    state_bucket: "snt-cloud-prod-pulumi-states"
     parent_role: "PulumiDeployParentRole"
   tags:
     account_code: "prod"

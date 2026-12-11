@@ -126,6 +126,37 @@ class TestDownstreams:
         assert _codes(_graph.downstreams("a", transitive=True)) == ["b", "c", "d"]
 
 
+class TestSelect:
+    def test_only_the_ref_by_default(self, graph: ModulesGraph):
+        assert _codes(graph.select("gateway")) == ["gateway"]
+
+    def test_upstream_is_transitive(self, graph: ModulesGraph):
+        assert _codes(graph.select("app", upstream=True)) == ["storage", "gateway", "app"]
+
+    def test_downstream_is_transitive(self, graph: ModulesGraph):
+        assert _codes(graph.select("storage", downstream=True)) == ["storage", "gateway", "app"]
+
+    def test_both_sides_in_deploy_order(self, graph: ModulesGraph):
+        assert _codes(graph.select("gateway", upstream=True, downstream=True)) == [
+            "storage",
+            "gateway",
+            "app",
+        ]
+
+    def test_unrelated_module_alone(self, graph: ModulesGraph):
+        assert _codes(graph.select("solo", upstream=True, downstream=True)) == ["solo"]
+
+    def test_diamond_is_deduplicated(self, make: MakeModule):
+        _graph = ModulesGraph(
+            [make("a"), make("b", "a"), make("c", "a"), make("d", "b", "c")],
+        )
+        assert _codes(_graph.select("b", upstream=True, downstream=True)) == ["a", "b", "d"]
+
+    def test_unknown_ref_raises(self, graph: ModulesGraph):
+        with pytest.raises(NotFoundError):
+            graph.select("nope")
+
+
 class TestOrder:
     def test_pulls_in_upstreams_first(self, graph: ModulesGraph):
         assert _codes(graph.order(["app"])) == ["storage", "gateway", "app"]

@@ -22,6 +22,9 @@ def event_loop() -> Iterator[asyncio.AbstractEventLoop]:
     _loop = asyncio.new_event_loop()
     asyncio.set_event_loop(_loop)
     yield _loop
+    # Output tasks that no test awaited must finish before closing, else their coroutines leak
+    _pending = asyncio.all_tasks(_loop)
+    _loop.run_until_complete(asyncio.gather(*_pending, return_exceptions=True))
     asyncio.set_event_loop(None)
     _loop.close()
 

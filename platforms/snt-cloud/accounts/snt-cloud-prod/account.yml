@@ -18,8 +18,8 @@ account:
     # ----- Storage resources -----
     bucket:
       data:
-        name: "{{ account.name }}-data"
+        name: "{{ account.name }}-storage"
         region: "{{ account.region }}"
         tags:
           resource_level: "account"
-          resource_name: "data"
+          resource_name: "{{ account.name }}-storage"

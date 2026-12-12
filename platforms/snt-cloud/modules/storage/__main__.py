@@ -1,5 +1,5 @@
-from module import Stack
+from pathlib import Path
 
 from engine.stack import StackProgram
 
-StackProgram(Stack).run()
+StackProgram.from_module(Path(__file__).parent).run()

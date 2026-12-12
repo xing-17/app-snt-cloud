@@ -1,4 +1,4 @@
-from module import Stack
+from storage.module import Stack
 
 from engine.stack.testing import StackTestCase
 

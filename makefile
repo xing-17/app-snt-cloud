@@ -81,5 +81,7 @@ deploy:
 preview refresh destroy:
 	@$(PULUMI) $(SCOPE) $@
 
+# SECRETS=1 prints secret outputs in plain text: make outputs P=snt A=prod M=storage SECRETS=1
+SECRETS ?=
 outputs:
-	@$(PULUMI) stack output
+	@$(PULUMI) stack output $(if $(SECRETS),--show-secrets)

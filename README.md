@@ -34,12 +34,14 @@ platforms/
       module.yml             module code, description, upstream_modules
       module.env             optional env of the module
       Pulumi.yaml            Pulumi project file
-      __main__.py            Pulumi entry: StackProgram(Stack).run()
+      __main__.py            Pulumi entry: StackProgram.from_module(...).run()
       module.py              the module's Stack (subclass of StackFramework)
       components/<name>/     StackComponent classes holding the actual resources
 ```
 
-The engine never imports a module. A module only imports `engine.stack`.
+A module is a package named after its directory (`vpn.module`, `vpn.components...`) and its code
+uses relative imports. `StackProgram.from_module` and pytest (`pythonpath` in `pyproject.toml`)
+put the `modules` directory on `sys.path`.
 
 ## How it fits together
 
@@ -59,7 +61,7 @@ flowchart LR
    (`upstream_modules`) up front, so duplicates and cycles fail early.
 3. `StackContext` is the read-only view of one stack. `resources`, `tags` and env are layered
    platform -> account -> module, later layers win.
-4. `StackProgram(Stack).run()` in a module's `__main__.py` builds the stack, injects the dotenv and exports outputs.
+4. `StackProgram.from_module(...).run()` in a module's `__main__.py` imports the module's `Stack`, builds it, injects the dotenv and exports outputs.
 5. A `Stack` composes `StackComponent`s; each component creates its resources under itself
    and publishes outputs. Other stacks read them with `StackUpstream`.
 

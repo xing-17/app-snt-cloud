@@ -23,3 +23,40 @@ account:
         tags:
           resource_level: "account"
           resource_name: "{{ account.name }}-storage"
+
+    # ----- VPN resources -----
+    vpn:
+      cliffways:
+        - name: "{{ account.name }}-cliffway-1"
+          region: "ap-southeast-1"
+          availability_zone: "ap-southeast-1a"
+          blueprint_id: "ubuntu_24_04"
+          # Cheapest plan with a public IPv4: 
+          #   0.5 GB, 1 TB of transfer
+          bundle_id: "nano_3_0"
+          port: 443
+          # Open SSH (22) only while debugging the server
+          ssh: false
+          # The site the Reality server pretends to be a client of
+          reality_server: "www.microsoft.com"
+          activate: true
+
+        - name: "{{ account.name }}-cliffway-2"
+          region: "ap-southeast-1"
+          availability_zone: "ap-southeast-1a"
+          blueprint_id: "ubuntu_24_04"
+          bundle_id: "nano_3_0"
+          port: 443
+          ssh: false
+          reality_server: "www.microsoft.com"
+          activate: false
+        
+        - name: "{{ account.name }}-cliffway-3"
+          region: "ap-southeast-1"
+          availability_zone: "ap-southeast-1a"
+          blueprint_id: "ubuntu_24_04"
+          bundle_id: "nano_3_0"
+          port: 443
+          ssh: false
+          reality_server: "www.microsoft.com"
+          activate: false

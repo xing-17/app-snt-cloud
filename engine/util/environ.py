@@ -27,7 +27,10 @@ class IEnviron:
         key: str,
         default: str | None = None,
     ) -> str | None:
-        return os.environ.get(key, default)
+        _result: str | None = os.environ.get(key, default)
+        if _result is not None:
+            _result = _result.strip()
+        return _result
 
     @staticmethod
     def require(

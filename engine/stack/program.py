@@ -1,5 +1,9 @@
 from __future__ import annotations
 
+import importlib
+import sys
+from pathlib import Path
+
 import pulumi
 
 from .context import StackContext
@@ -19,6 +23,9 @@ class StackProgram:
 
     Methods:
     ----------
+        from_module (StackProgram):
+            e.g. `StackProgram.from_module(Path(__file__).parent).run()`; imports
+            `<module name>.module` as a package, so the module's code uses relative imports
         run (StackFramework):
             e.g. `StackProgram(MyStack).run()`; injects the dotenv into the process,
             builds the stack and exports its outputs
@@ -34,6 +41,20 @@ class StackProgram:
 
         # when None: resolved from the stack Pulumi selected, in `run`
         self.context: StackContext | None = context
+
+    @classmethod
+    def from_module(
+        cls,
+        home: str | Path,
+        context: StackContext | None = None,
+    ) -> StackProgram:
+        _home: Path = Path(home).resolve()
+        _root: str = str(_home.parent)
+        # The directory above the module makes `<module name>` an importable package
+        if _root not in sys.path:
+            sys.path.insert(0, _root)
+        _module = importlib.import_module(f"{_home.name}.module")
+        return cls(_module.Stack, context)
 
     def run(self) -> StackFramework:
         if self.context is None:

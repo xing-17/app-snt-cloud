@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import sys
+from pathlib import Path
 from typing import Any
 
 import pulumi
@@ -61,3 +63,24 @@ def test_run_resolves_context_from_pulumi(
     assert _calls == [("snt-prod-storage-stack", "storage")]
     assert _stack.context is _context
     assert _program.context is _context
+
+
+def test_from_module_imports_the_module_as_a_package(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    _home = tmp_path / "demomod"
+    (_home / "components").mkdir(parents=True)
+    (_home / "__init__.py").write_text("")
+    (_home / "components" / "__init__.py").write_text("")
+    (_home / "components" / "unit.py").write_text("NAME = 'unit'\n")
+    (_home / "module.py").write_text(
+        "from .components.unit import NAME\n\nclass Stack:\n    name = NAME\n"
+    )
+    monkeypatch.setattr(sys, "path", list(sys.path))
+    monkeypatch.setattr(sys, "modules", dict(sys.modules))
+
+    _program = StackProgram.from_module(_home)
+
+    assert _program.stack_class.name == "unit"
+    assert _program.context is None

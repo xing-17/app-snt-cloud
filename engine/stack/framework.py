@@ -42,11 +42,12 @@ class StackFramework:
     Example:
     ----------
         ```python
-        # module.py: the one concrete stack of a module
-        from components.bucket.infra import BucketUnit
+        # module.py: the one concrete stack of a module, imported as `<module name>.module`
         from pulumi_aws.sqs import Queue
 
         from engine.stack import StackContext, StackFramework
+
+        from .components.bucket.infra import BucketUnit
 
 
         class Stack(StackFramework):
@@ -65,10 +66,11 @@ class StackFramework:
 
 
         # __main__.py: `StackProgram` builds the stack and exports `outputs`
-        from engine.stack import StackProgram
-        from module import Stack
+        from pathlib import Path
 
-        StackProgram(Stack).run()
+        from engine.stack import StackProgram
+
+        StackProgram.from_module(Path(__file__).parent).run()
         ```
 
     """

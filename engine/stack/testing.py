@@ -59,6 +59,8 @@ class StackMocks(pulumi.runtime.Mocks):
         if args.typ == "pulumi:pulumi:StackReference":
             _stackname: str = args.inputs["name"]
             _state["outputs"] = self.stack_references.get(_stackname, {})
+        if args.typ == "random:index/randomBytes:RandomBytes":
+            _state["hex"] = args.name.encode().hex()
         _recorded: RecordedResource = RecordedResource(
             type=args.typ,
             name=args.name,
@@ -114,7 +116,7 @@ class StackTestCase:
     ----------
         ```python
         from engine.stack.testing import StackTestCase
-        from module import Stack  # the module's concrete stack
+        from storage.module import Stack  # the module's concrete stack
 
 
         class TestStorageStack(StackTestCase):

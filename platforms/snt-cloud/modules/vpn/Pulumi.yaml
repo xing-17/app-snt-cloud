@@ -1,0 +1,6 @@
+name: vpn
+description: vpn resources of the platform
+runtime:
+  name: python
+  options:
+    virtualenv: ../../../../.venv

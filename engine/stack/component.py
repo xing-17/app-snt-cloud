@@ -48,7 +48,7 @@ class StackComponent(ComponentResource):
                 self.data = Bucket(
                     "bucket/data",
                     bucket=_conf["name"],
-                    tags=self.context.get_tags({"Name": _conf["name"]}),
+                    tags={"Name": _conf["name"]},
                     opts=self.opts(protect=True),
                 )
                 self.outputs["data_bucket_name"] = self.data.bucket

@@ -264,13 +264,6 @@ class TestGetResources:
 
 
 class TestGetTags:
-    def test_extra_overrides_and_adds(self, context: StackContext):
-        assert context.get_tags({"owner": "other", "Name": "n"}) == {
-            "env": "prod",
-            "owner": "other",
-            "Name": "n",
-        }
-
     def test_returns_a_copy(self, context: StackContext):
         context.get_tags()["env"] = "changed"
         assert context.get_tags()["env"] == "prod"

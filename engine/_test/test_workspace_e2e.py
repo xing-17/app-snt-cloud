@@ -121,10 +121,9 @@ class TestStackContextLayers:
         _context = StackContext.from_workspace("snt", "dev", "storage")
         assert _context.get_resources(["bucket", "data", "name"]) == "snt-data"
 
-    def test_tags_and_extra_tags(self, snt: AppTree):
+    def test_tags(self, snt: AppTree):
         _context = StackContext.from_workspace("snt", "prod", "storage")
         assert _context.get_tags() == {"team": "platform", "env": "prod", "owner": "storage"}
-        assert _context.get_tags({"env": "override"})["env"] == "override"
 
     def test_dotenv_later_layer_wins(self, snt: AppTree):
         _context = StackContext.from_workspace("snt", "prod", "storage")

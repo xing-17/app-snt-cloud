@@ -63,13 +63,16 @@ flowchart LR
    platform -> account -> module, later layers win.
 4. `StackProgram.from_module(...).run()` in a module's `__main__.py` imports the module's `Stack`, builds it, injects the dotenv and exports outputs.
 5. A `Stack` composes `StackComponent`s; each component creates its resources under itself
-   and publishes outputs. Other stacks read them with `StackUpstream`.
+   and publishes outputs. Output keys are `<resource name>/<attribute>`, e.g. `vpc/main/id`, with the
+   same string as the Pulumi resource name. Other stacks read them with `StackUpstream`.
 
 ## Adding a module
 
 1. Create `platforms/<platform>/modules/<module>/` with `module.yml`, `Pulumi.yaml`, `__main__.py` and `module.py`.
 2. Put resources in `components/<name>/` as `StackComponent` subclasses; read their settings with
-   `self.context.get_resources([...])` and `self.context.get_tags(...)`.
+   `self.context.get_resources([...])`. Stack-level tags (`context.tags`) are applied by the
+   provider as `default_tags`; a resource only sets tags about itself: `resource_name` and `resource_key` (its key in
+   the settings); `Name` (console) only where a module needs it, e.g. vpc.
 3. Add the resource settings to the `resources` section of each `account.yml` that deploys the module.
 4. If it depends on other modules, list them in `upstream_modules` of `module.yml`.
 

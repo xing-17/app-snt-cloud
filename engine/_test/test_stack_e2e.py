@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 import os
 from typing import Any
 
@@ -29,7 +30,7 @@ class BucketUnit(StackComponent):
         self.data = Bucket(
             "bucket/data",
             bucket=_conf["name"],
-            tags=self.context.get_tags({"Name": _conf["name"]}),
+            tags={"Name": _conf["name"]},
             opts=self.opts(protect=True),
         )
         self.outputs["data_bucket_name"] = self.data.bucket
@@ -146,11 +147,18 @@ class TestDeploy:
         assert _provider.inputs["region"] == "us-east-1"
         assert _provider.inputs["allowedAccountIds"] == '["222222222222"]'
 
-    def test_resources_get_layered_tags(self, snt: AppTree, pulumi_engine: PulumiHarness):
+    def test_layered_tags_are_provider_default_tags(
+        self, snt: AppTree, pulumi_engine: PulumiHarness
+    ):
         _deploy(pulumi_engine, "prod", ["storage"])
-        _bucket = pulumi_engine.mocks.recorded
-        _inputs = next(_r.inputs for _r in _bucket if _r.type == "aws:s3/bucket:Bucket")
-        assert _inputs["tags"] == {"team": "platform", "env": "prod", "Name": "snt-prod-data"}
+        _recorded = pulumi_engine.mocks.recorded
+        _bucket = next(_r.inputs for _r in _recorded if _r.type == "aws:s3/bucket:Bucket")
+        _provider = next(_r.inputs for _r in _recorded if _r.name == "aws")
+        assert _bucket["tags"] == {"Name": "snt-prod-data"}
+        assert json.loads(_provider["defaultTags"])["tags"] == {
+            "team": "platform",
+            "env": "prod",
+        }
 
     def test_component_is_registered_under_the_platform_and_module(
         self, snt: AppTree, pulumi_engine: PulumiHarness

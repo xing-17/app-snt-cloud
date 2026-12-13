@@ -16,7 +16,7 @@ class _BucketUnit(StackComponent):
         self.data = Bucket(
             "bucket/data",
             bucket=_conf["name"],
-            tags=self.context.get_tags({"Name": _conf["name"]}),
+            tags={"Name": _conf["name"]},
             opts=self.opts(),
         )
         self.outputs["data_bucket_name"] = self.data.bucket
@@ -47,7 +47,7 @@ class TestContext(StackTestCase):
 
     def test_layers_are_real(self):
         assert self.context.get_resources(["bucket", "data", "name"]) == "prod-data"
-        assert self.context.get_tags({"x": "1"}) == {"env": "prod", "x": "1"}
+        assert self.context.get_tags() == {"env": "prod"}
 
     def test_make_context_overrides_win(self):
         _context = self.make_context(region="us-east-1", module="network")
@@ -71,7 +71,7 @@ class TestBuild(StackTestCase):
         self.build(_Stack)
         _bucket = self.resource("bucket/data", "aws:s3/bucket:Bucket")
         assert _bucket.inputs["bucket"] == "prod-data"
-        assert _bucket.inputs["tags"] == {"env": "prod", "Name": "prod-data"}
+        assert _bucket.inputs["tags"] == {"Name": "prod-data"}
 
     def test_records_the_provider(self):
         self.build(_Stack)

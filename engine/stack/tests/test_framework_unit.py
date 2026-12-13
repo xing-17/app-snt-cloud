@@ -38,6 +38,9 @@ class _FakeContext:
     def __init__(self, upstream_modules: tuple[str, ...] = ("network",)) -> None:
         self._upstream_modules = upstream_modules
 
+    def get_tags(self) -> dict[str, str]:
+        return {"platform_code": "snt", "account_code": "prod"}
+
     def upstream_stackcoord(self, module: str) -> Any:
         if module not in self._upstream_modules:
             raise NotFoundError(f"'{module}' is not an upstream module")
@@ -80,10 +83,13 @@ class TestInit:
         _provider = _FakeProvider.instances[0]
         assert stack.provider is _provider
         assert _provider.name == "aws"
-        assert _provider.kwargs == {
+        _kwargs = dict(_provider.kwargs)
+        _default_tags = _kwargs.pop("default_tags")
+        assert _kwargs == {
             "region": "ap-southeast-2",
             "allowed_account_ids": ["123456789012"],
         }
+        assert _default_tags.tags == {"platform_code": "snt", "account_code": "prod"}
 
 
 class TestOpts:

@@ -216,14 +216,16 @@ class StackContext:
             )
         return _node
 
-    def get_tags(
-        self,
-        extra: Mapping[str, str] | None = None,
-    ) -> dict:
-        return {
-            **OmegaConf.to_container(self.tags, resolve=True),
-            **(extra or {}),
-        }
+    def get_tags(self) -> dict:
+        """
+        Stack-level tags (platform -> account -> module), as a copy.
+
+        `StackFramework` sets them as the AWS provider's `default_tags`, so every resource
+        using the provider gets them in `tags_all`. Do not repeat them in a resource's own
+        `tags`; a resource only adds tags about itself.
+
+        """
+        return OmegaConf.to_container(self.tags, resolve=True)
 
     def inject_dotenv(
         self,

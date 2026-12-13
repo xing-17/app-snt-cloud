@@ -17,8 +17,15 @@ class StackOutputs(MutableMapping[str, Any]):
     """
     Validated outputs of one stack, as `{key: Pulumi input}`; every write is validated.
 
-    Keys are lowercase words joined by `_`, `-` or `/`, e.g. `vpc/main/id`. Values are plain
-    values or Pulumi `Output`s; `None`, empty strings and whole resources are rejected.
+    Keys are lowercase words joined by `_`, `-` or `/`, e.g. `vpc/main/id`.
+
+    Convention: a key is `<resource name>/<attribute>`, where the resource name is the Pulumi
+    resource name `<kind>/<key>` (e.g. `vpc/main`, `bucket/general`, `vpc/main/subnet/public/a`)
+    and the attribute is `id`, `arn`, `name`, `cidr` ... Use the same string for both, so an
+    output is traceable to its resource. Do not add a service prefix such as `s3/`.
+
+    Values are plain values or Pulumi `Output`s; `None`, empty strings and whole resources
+    are rejected.
     Secrets must be passed as `Output.secret(...)`.
 
     Args:

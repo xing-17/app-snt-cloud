@@ -22,13 +22,18 @@ class StackFramework:
     Attributes:
     ----------
         context (StackContext):
-            Read-only configuration of this stack: `get_resources`, `get_tags`, `region` ...
+            Read-only configuration of this stack: `get_resources`, `region` ...
         name (str):
             Stack name, `context.stackname`
         outputs (StackOutputs):
             Validated outputs of the stack; `StackProgram` exports them after construction
         provider (aws.Provider):
-            AWS provider pinned to the account and region of the context
+            AWS provider pinned to the account and region of the context. It carries the
+            stack-level tags (`context.get_tags()`) as `default_tags`, so resources must not
+            repeat them; pass `self.opts()` to use it. A resource only sets tags about
+            itself: `resource_name` (its AWS name) and `resource_key` (its key in the
+            settings); `Name` (shown in the AWS console) only where a module needs it, e.g. vpc. A resource created with another provider (e.g. another
+            region) needs `default_tags` on that provider too.
 
     Methods:
     ----------
@@ -57,12 +62,13 @@ class StackFramework:
                 # A group of resources; it adds its own outputs to `self.outputs`
                 self.bucket_unit = BucketUnit(self)
 
-                # A single resource: pass `self.opts()` so it uses the stack's provider
+                # A single resource: pass `self.opts()` so it uses the stack's provider.
+                # Output keys are `<resource name>/<attribute>`, e.g. `queue/jobs/url`
                 self.queue = Queue("queue/jobs", opts=self.opts())
-                self.outputs["jobs_queue_url"] = self.queue.url
+                self.outputs["queue/jobs/url"] = self.queue.url
 
                 # Read an output of an upstream module (declared in `upstream_modules`)
-                self.outputs["vpc_id"] = self.upstream("network").require("vpc/main/id")
+                self.outputs["vpc/main/id"] = self.upstream("network").require("vpc/main/id")
 
 
         # __main__.py: `StackProgram` builds the stack and exports `outputs`
@@ -87,6 +93,9 @@ class StackFramework:
             "aws",
             region=context.region,
             allowed_account_ids=[context.account_id],
+            default_tags=aws.ProviderDefaultTagsArgs(
+                tags=context.get_tags(),
+            ),
         )
 
     def opts(

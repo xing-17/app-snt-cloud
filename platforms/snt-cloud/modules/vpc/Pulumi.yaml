@@ -1,0 +1,6 @@
+name: vpc
+description: vpc resources of the platform
+runtime:
+  name: python
+  options:
+    virtualenv: ../../../../.venv

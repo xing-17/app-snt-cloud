@@ -1,0 +1,3 @@
+module:
+  code: "vpc"
+  description: "vpc resources of the platform"

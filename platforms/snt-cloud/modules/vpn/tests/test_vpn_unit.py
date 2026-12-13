@@ -27,10 +27,10 @@ class TestVpnStack(StackTestCase):
     module = "vpn"
     resources = {
         "vpn": {
-            "cliffways": [
-                _cliffway("vpn-sg", ssh=True),
-                _cliffway("vpn-off", activate=False),
-            ],
+            "cliffway": {
+                "sg": _cliffway("vpn-sg", ssh=True),
+                "off": _cliffway("vpn-off", activate=False),
+            },
         },
     }
     tags = {"platform_code": "snt", "account_code": "prod"}
@@ -49,6 +49,11 @@ class TestVpnStack(StackTestCase):
         _provider = self.resource("vpn-sg/provider", _PROVIDER_TYPE)
         assert _provider.inputs["region"] == "ap-southeast-1"
         assert json.loads(_provider.inputs["allowedAccountIds"]) == ["123456789012"]
+        # The regional provider repeats the stack-level tags
+        assert json.loads(_provider.inputs["defaultTags"])["tags"] == {
+            "platform_code": "snt",
+            "account_code": "prod",
+        }
         # The stack-wide provider keeps the account region
         assert self.resource("aws", _PROVIDER_TYPE).inputs["region"] == "ap-southeast-2"
 
@@ -60,12 +65,8 @@ class TestVpnStack(StackTestCase):
         assert _inputs["blueprintId"] == "ubuntu_24_04"
         assert _inputs["bundleId"] == "nano_3_0"
         assert _inputs["tags"] == {
-            "platform_code": "snt",
-            "account_code": "prod",
-            "instance_name": "vpn-sg",
-            "instance_kind": "cliffway",
-            "instance_server": "www.microsoft.com",
-            "instance_user": "default",
+            "resource_name": "vpn-sg",
+            "resource_key": "sg",
         }
 
     def test_static_ip_is_attached(self):
@@ -84,11 +85,12 @@ class TestVpnStack(StackTestCase):
 
     def test_exports_connection_outputs(self):
         _stack = self.build(Stack)
-        assert set(_stack.outputs) == {
-            f"vpn-sg/{_k}"
+        _instance = {
+            f"vpn-sg/instance/{_k}"
             for _k in (
-                "instance",
-                "ip",
+                "id",
+                "arn",
+                "name",
                 "port",
                 "sni",
                 "flow",
@@ -99,19 +101,22 @@ class TestVpnStack(StackTestCase):
                 "link",
             )
         }
-        assert self.resolve(_stack.outputs["vpn-sg/port"]) == 443
-        assert self.resolve(_stack.outputs["vpn-sg/sni"]) == "www.microsoft.com"
-        assert self.resolve(_stack.outputs["vpn-sg/flow"]) == "xtls-rprx-vision"
+        _ip = {f"vpn-sg/ip/{_k}" for _k in ("id", "arn", "address")}
+        assert set(_stack.outputs) == _instance | _ip
+        assert self.resolve(_stack.outputs["vpn-sg/instance/name"]) == "vpn-sg"
+        assert self.resolve(_stack.outputs["vpn-sg/instance/port"]) == 443
+        assert self.resolve(_stack.outputs["vpn-sg/instance/sni"]) == "www.microsoft.com"
+        assert self.resolve(_stack.outputs["vpn-sg/instance/flow"]) == "xtls-rprx-vision"
 
     def test_credential_is_stable_across_builds(self):
-        _first = self.resolve(self.build(Stack).outputs["vpn-sg/uuid"])
-        _second = self.resolve(self.build(Stack).outputs["vpn-sg/uuid"])
+        _first = self.resolve(self.build(Stack).outputs["vpn-sg/instance/uuid"])
+        _second = self.resolve(self.build(Stack).outputs["vpn-sg/instance/uuid"])
         assert _first == _second
 
 
 class TestVpnStackWithoutActiveInstance(StackTestCase):
     module = "vpn"
-    resources = {"vpn": {"cliffways": [_cliffway("vpn-off", activate=False)]}}
+    resources = {"vpn": {"cliffway": {"off": _cliffway("vpn-off", activate=False)}}}
 
     def test_creates_no_instance_resources(self):
         _stack = self.build(Stack)

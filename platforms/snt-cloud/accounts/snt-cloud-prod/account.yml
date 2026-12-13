@@ -16,6 +16,7 @@ account:
   resources:
 
     # ----- Storage resources -----
+
     bucket:
       general:
         name: "{{ account.name }}-storage"
@@ -24,10 +25,41 @@ account:
           resource_level: "account"
           resource_name: "{{ account.name }}-storage"
 
+    # ----- VPC resources -----
+
+    vpc:
+      main:
+        name: "{{ account.name }}-main"
+        cidr: "10.0.0.0/16"
+        tags:
+          resource_level: "account"
+          resource_name: "{{ account.name }}-main"
+        subnets:
+          public-1:
+            name: "{{ account.name }}-subnet-public-1"
+            cidr: "10.0.0.0/24"
+            availability_zone: "{{ account.region }}a"
+            public: true
+          public-2:
+            name: "{{ account.name }}-subnet-public-2"
+            cidr: "10.0.1.0/24"
+            availability_zone: "{{ account.region }}b"
+            public: true
+          private-1:
+            name: "{{ account.name }}-subnet-private-1"
+            cidr: "10.0.10.0/24"
+            availability_zone: "{{ account.region }}a"
+          private-2:
+            name: "{{ account.name }}-subnet-private-2"
+            cidr: "10.0.11.0/24"
+            availability_zone: "{{ account.region }}b"
+
     # ----- VPN resources -----
+
     vpn:
-      cliffways:
-        - name: "{{ account.name }}-cliffway-1"
+      cliffway:
+        cliffway-1:
+          name: "{{ account.name }}-cliffway-1"
           region: "ap-southeast-1"
           availability_zone: "ap-southeast-1a"
           blueprint_id: "ubuntu_24_04"
@@ -41,7 +73,8 @@ account:
           reality_server: "www.microsoft.com"
           activate: true
 
-        - name: "{{ account.name }}-cliffway-2"
+        cliffway-2:
+          name: "{{ account.name }}-cliffway-2"
           region: "ap-southeast-1"
           availability_zone: "ap-southeast-1a"
           blueprint_id: "ubuntu_24_04"
@@ -49,9 +82,10 @@ account:
           port: 443
           ssh: false
           reality_server: "www.microsoft.com"
-          activate: false
+          activate: true
         
-        - name: "{{ account.name }}-cliffway-3"
+        cliffway-3:
+          name: "{{ account.name }}-cliffway-3"
           region: "ap-southeast-1"
           availability_zone: "ap-southeast-1a"
           blueprint_id: "ubuntu_24_04"

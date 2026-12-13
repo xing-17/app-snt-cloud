@@ -34,6 +34,8 @@ class MainVpcUnit(StackComponent):
         self.vpc_name: str = self.conf["name"]
         self.vpc_cidr: str = self.conf["cidr"]
 
+        # Every resource is tagged `Name` (shown in the console), `resource_name` (its AWS name)
+        # and `resource_key` (its key in the settings, or its role when it has none)
         # Pulumi resource name and output prefix are the same: vpc/<vpc>/<kind>[/<key>]
         _vpc: str = f"vpc/{self.vpc_key}"
         self.vpc = Vpc(
@@ -43,6 +45,8 @@ class MainVpcUnit(StackComponent):
             enable_dns_hostnames=True,
             tags={
                 "Name": self.vpc_name,
+                "resource_name": self.vpc_name,
+                "resource_key": self.vpc_key,
                 "is_default": "true",
             },
             opts=self.opts(),
@@ -61,6 +65,8 @@ class MainVpcUnit(StackComponent):
             vpc_id=self.vpc.id,
             tags={
                 "Name": self.default_sg_name,
+                "resource_name": self.default_sg_name,
+                "resource_key": "default",
                 "is_default": "true",
             },
             opts=self.opts(),
@@ -74,7 +80,11 @@ class MainVpcUnit(StackComponent):
         self.internet_gateway = InternetGateway(
             _igw,
             vpc_id=self.vpc.id,
-            tags={"Name": self.internet_gateway_name},
+            tags={
+                "Name": self.internet_gateway_name,
+                "resource_name": self.internet_gateway_name,
+                "resource_key": self.vpc_key,
+            },
             opts=self.opts(),
         )
         self.outputs[f"{_igw}/id"] = self.internet_gateway.id
@@ -86,7 +96,11 @@ class MainVpcUnit(StackComponent):
         self.public_route_table = RouteTable(
             _rt_public,
             vpc_id=self.vpc.id,
-            tags={"Name": self.public_route_table_name},
+            tags={
+                "Name": self.public_route_table_name,
+                "resource_name": self.public_route_table_name,
+                "resource_key": "public",
+            },
             opts=self.opts(),
         )
         self.public_default_route = Route(
@@ -105,7 +119,11 @@ class MainVpcUnit(StackComponent):
         self.private_route_table = RouteTable(
             _rt_private,
             vpc_id=self.vpc.id,
-            tags={"Name": self.private_route_table_name},
+            tags={
+                "Name": self.private_route_table_name,
+                "resource_name": self.private_route_table_name,
+                "resource_key": "private",
+            },
             opts=self.opts(),
         )
         self.outputs[f"{_rt_private}/id"] = self.private_route_table.id
@@ -130,7 +148,11 @@ class MainVpcUnit(StackComponent):
                 cidr_block=_subnet_conf["cidr"],
                 availability_zone=_subnet_az,
                 map_public_ip_on_launch=_subnet_public,
-                tags={"Name": _subnet_name},
+                tags={
+                    "Name": _subnet_name,
+                    "resource_name": _subnet_name,
+                    "resource_key": _subnet_key,
+                },
                 opts=self.opts(),
             )
             RouteTableAssociation(

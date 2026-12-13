@@ -32,11 +32,11 @@ class CliffwaysUnit(StackComponent):
         name: str = "cliffways",
     ) -> None:
         super().__init__(stack, name)
-        self.cliffway_confs: list[dict] = self.context.get_resources(["vpn", "cliffways"])
+        self.cliffway_confs: dict[str, dict] = self.context.get_resources(["vpn", "cliffway"])
         self.instances: dict[str, dict[str, pulumi.Resource]] = {}
         active_models: list[CliffwayInstance] = []
 
-        for _cliffway_conf in self.cliffway_confs:
+        for _cliffway_key, _cliffway_conf in self.cliffway_confs.items():
             # Read cliffway instance configuration as pydantic model
             cliffway_model = CliffwayInstance.from_dict(_cliffway_conf)
             instance_name: str = cliffway_model.name
@@ -49,14 +49,10 @@ class CliffwaysUnit(StackComponent):
             pulumi.log.info(f"Building active cliffway: {instance_name}")
             active_models.append(cliffway_model)
             credential: CliffwayCredential = cliffway_model.credential
-            tags: dict = self.context.get_tags(
-                {
-                    "instance_name": instance_name,
-                    "instance_kind": "cliffway",
-                    "instance_server": cliffway_model.reality_server,
-                    "instance_user": cliffway_model.user,
-                },
-            )
+            tags: dict = {
+                "resource_name": instance_name,
+                "resource_key": _cliffway_key,
+            }
 
             # The VPN is placed by its own `region`
             # near the people who use it
@@ -67,6 +63,9 @@ class CliffwaysUnit(StackComponent):
                 allowed_account_ids=[
                     self.context.account_id,
                 ],
+                default_tags=aws.ProviderDefaultTagsArgs(
+                    tags=self.context.get_tags(),
+                ),
                 opts=self.opts(),
             )
             instance = Instance(
@@ -118,19 +117,25 @@ class CliffwaysUnit(StackComponent):
                 "public_ports": instance_public_ports,
             }
 
-            self.outputs[f"{instance_name}/instance"] = instance_name
-            self.outputs[f"{instance_name}/ip"] = instance_static_ip.ip_address
-            self.outputs[f"{instance_name}/port"] = cliffway_model.port
-            self.outputs[f"{instance_name}/sni"] = cliffway_model.reality_server
-            self.outputs[f"{instance_name}/flow"] = "xtls-rprx-vision"
-            self.outputs[f"{instance_name}/fingerprint"] = "chrome"
+            # Output prefix and Pulumi resource name are the same: <instance>/<kind>
+            # Connection settings are attributes of the instance
+            _instance: str = f"{instance_name}/instance"
+            _ip: str = f"{instance_name}/ip"
+            self.outputs[f"{_instance}/id"] = instance.id
+            self.outputs[f"{_instance}/arn"] = instance.arn
+            self.outputs[f"{_instance}/name"] = instance_name
+            self.outputs[f"{_ip}/id"] = instance_static_ip.id
+            self.outputs[f"{_ip}/arn"] = instance_static_ip.arn
+            self.outputs[f"{_ip}/address"] = instance_static_ip.ip_address
+            self.outputs[f"{_instance}/port"] = cliffway_model.port
+            self.outputs[f"{_instance}/sni"] = cliffway_model.reality_server
+            self.outputs[f"{_instance}/flow"] = "xtls-rprx-vision"
+            self.outputs[f"{_instance}/fingerprint"] = "chrome"
             # uuid, public key and short id are what grant access
-            self.outputs[f"{instance_name}/uuid"] = pulumi.Output.secret(credential.uuid)
-            self.outputs[f"{instance_name}/public_key"] = pulumi.Output.secret(
-                credential.public_key
-            )
-            self.outputs[f"{instance_name}/short_id"] = pulumi.Output.secret(credential.short_id)
-            self.outputs[f"{instance_name}/link"] = pulumi.Output.secret(
+            self.outputs[f"{_instance}/uuid"] = pulumi.Output.secret(credential.uuid)
+            self.outputs[f"{_instance}/public_key"] = pulumi.Output.secret(credential.public_key)
+            self.outputs[f"{_instance}/short_id"] = pulumi.Output.secret(credential.short_id)
+            self.outputs[f"{_instance}/link"] = pulumi.Output.secret(
                 instance_static_ip.ip_address.apply(cliffway_model.get_link),
             )
             pulumi.log.info(f"Cliffway instance {instance_name} OK")

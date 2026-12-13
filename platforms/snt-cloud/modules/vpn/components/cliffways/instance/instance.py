@@ -37,7 +37,7 @@ class CliffwayInstance(BaseModel):
     reality_server (str):
         The site the Reality server pretends to be a client of
     user (str):
-        Who the server is for, written to the `instance_user` tag, default `default`
+        Who the server is for, default `default`
 
     """
 
@@ -93,7 +93,7 @@ class CliffwayInstance(BaseModel):
     user: str = Field(
         default="default",
         min_length=1,
-        description="Who the server is for, written to the `instance_user` tag",
+        description="Who the server is for",
     )
     activate: bool = Field(
         default=True,

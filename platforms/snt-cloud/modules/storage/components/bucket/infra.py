@@ -10,17 +10,26 @@ class BucketUnit(StackComponent):
         name: str = "bucket",
     ) -> None:
         super().__init__(stack, name)
-        self.bucket_conf: dict = self.context.get_resources(["bucket", "general"])
-        self.bucket_name: str = self.bucket_conf["name"]
-        self.bucket_tags: dict = self.context.get_tags({"Name": self.bucket_name})
+        self.general_bucket_key: str = "general"
+        self.general_bucket_conf: dict = self.context.get_resources(
+            ["bucket", self.general_bucket_key]
+        )
+        self.general_bucket_name: str = self.general_bucket_conf["name"]
+
+        # Pulumi resource name and output prefix are the same: bucket/<key>
+        _bucket: str = f"bucket/{self.general_bucket_key}"
         self.general_bucket = Bucket(
-            "bucket/general",
-            bucket=self.bucket_name,
-            tags=self.bucket_tags,
+            _bucket,
+            bucket=self.general_bucket_name,
+            tags={
+                "resource_name": self.general_bucket_name,
+                "resource_key": self.general_bucket_key,
+            },
             opts=self.opts(
                 protect=True,
             ),
         )
-        self.outputs["s3/bucket/general/name"] = self.general_bucket.bucket
-        self.outputs["s3/bucket/general/arn"] = self.general_bucket.arn
+        self.outputs[f"{_bucket}/id"] = self.general_bucket.id
+        self.outputs[f"{_bucket}/arn"] = self.general_bucket.arn
+        self.outputs[f"{_bucket}/name"] = self.general_bucket.bucket
         self.done()

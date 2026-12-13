@@ -1,3 +1,5 @@
+import json
+
 from storage.module import Stack
 
 from engine.stack.testing import StackTestCase
@@ -21,9 +23,8 @@ class TestStorageStack(StackTestCase):
         _bucket = self.resource("bucket/general", _BUCKET_TYPE)
         assert _bucket.inputs["bucket"] == "snt-cloud-prod-storage"
         assert _bucket.inputs["tags"] == {
-            "platform_code": "snt",
-            "account_code": "prod",
-            "Name": "snt-cloud-prod-storage",
+            "resource_name": "snt-cloud-prod-storage",
+            "resource_key": "general",
         }
 
     def test_bucket_is_protected(self):
@@ -35,7 +36,20 @@ class TestStorageStack(StackTestCase):
         _provider = self.resource("aws")
         assert _provider.inputs["region"] == "ap-southeast-2"
 
+    def test_stack_tags_are_provider_default_tags(self):
+        self.build(Stack)
+        _provider = self.resource("aws")
+        # Provider object inputs are recorded as JSON strings
+        assert json.loads(_provider.inputs["defaultTags"])["tags"] == {
+            "platform_code": "snt",
+            "account_code": "prod",
+        }
+
     def test_exports_bucket_outputs(self):
         _stack = self.build(Stack)
-        assert set(_stack.outputs) == {"s3/bucket/general/name", "s3/bucket/general/arn"}
-        assert self.resolve(_stack.outputs["s3/bucket/general/name"]) == "snt-cloud-prod-storage"
+        assert set(_stack.outputs) == {
+            "bucket/general/id",
+            "bucket/general/arn",
+            "bucket/general/name",
+        }
+        assert self.resolve(_stack.outputs["bucket/general/name"]) == "snt-cloud-prod-storage"

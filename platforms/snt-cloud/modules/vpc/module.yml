@@ -1,3 +1,5 @@
 module:
   code: "vpc"
   description: "vpc resources of the platform"
+  tags:
+    module_code: "vpc"

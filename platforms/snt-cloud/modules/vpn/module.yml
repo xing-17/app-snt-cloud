@@ -1,3 +1,5 @@
 module:
   code: "vpn"
   description: "vpn resources of the platform"
+  tags:
+    module_code: "vpn"

@@ -24,6 +24,12 @@ account:
         tags:
           resource_level: "account"
           resource_name: "{{ account.name }}-storage"
+      infra:
+        name: "{{ account.name }}-infra"
+        region: "{{ account.region }}"
+        tags:
+          resource_level: "account"
+          resource_name: "{{ account.name }}-infra"
 
     # ----- VPC resources -----
 

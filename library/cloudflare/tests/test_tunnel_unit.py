@@ -30,8 +30,8 @@ class TestTunnel:
         assert [_r.resource_name for _r in fake_resources] == [
             "tunnel/main",
             "tunnel/main/routes",
-            "dns/web",
-            "dns/mcp",
+            "tunnel/main/dns/web",
+            "tunnel/main/dns/mcp",
         ]
 
     def test_routes_are_sorted_and_end_with_404(self):

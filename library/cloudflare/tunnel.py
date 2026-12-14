@@ -35,7 +35,7 @@ class CloudflareTunnel:
     Args:
     ----------
         name (str):
-            Resource name of the tunnel; routes are `<name>/routes`, records `dns/<key>`
+            Resource name of the tunnel; routes are `<name>/routes`, records `<name>/dns/<key>`
         account_id (str):
             Cloudflare account id
         tunnel_name (str):
@@ -162,7 +162,7 @@ class CloudflareTunnel:
         opts: pulumi.ResourceOptions,
     ) -> cf.DnsRecord:
         return cf.DnsRecord(
-            f"dns/{key}",
+            f"{self.name}/dns/{key}",
             zone_id=zone_id,
             name=origin.hostname,
             type="CNAME",

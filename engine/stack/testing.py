@@ -74,7 +74,9 @@ class StackMocks(pulumi.runtime.Mocks):
         self,
         args: pulumi.runtime.MockCallArgs,
     ) -> tuple[dict, list[tuple[str, str]] | None]:
-        return {}, None
+        # Pulumi iterates the failures,
+        # so `None` breaks any invoke such as `ssm.get_parameter`
+        return {}, []
 
 
 class StackTestCase:

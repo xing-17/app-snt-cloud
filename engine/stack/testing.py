@@ -223,6 +223,7 @@ class StackTestCase:
         return StackContext(
             platform=SimpleNamespace(
                 code=_opts["platform"],
+                name=_opts["platform"],
                 **_empty,
             ),  # type: ignore[arg-type]
             account=SimpleNamespace(  # type: ignore[arg-type]

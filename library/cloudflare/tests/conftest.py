@@ -16,6 +16,8 @@ class FakeResource(pulumi.Resource):
         self.kwargs: dict[str, Any] = kwargs
         self.id: str = f"{resource_name}_id"
         self.aud: str = f"{resource_name}_aud"
+        self.client_id: str = f"{resource_name}_client_id"
+        self.client_secret: str = f"{resource_name}_client_secret"
         self.account_id: str = kwargs.get("account_id", "")
         FakeResource.created.append(self)
 
@@ -26,6 +28,7 @@ def fake_resources(monkeypatch: pytest.MonkeyPatch) -> list[FakeResource]:
     for _cls in (
         "ZeroTrustAccessPolicy",
         "ZeroTrustAccessApplication",
+        "ZeroTrustAccessServiceToken",
         "ZeroTrustTunnelCloudflared",
         "ZeroTrustTunnelCloudflaredConfig",
         "DnsRecord",

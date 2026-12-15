@@ -10,7 +10,7 @@ import pulumi_cloudflare as cf
 @dataclass(frozen=True)
 class AccessPolicy:
     """
-    An allow policy for a list of people.
+    A policy that lets in a list of people, or a list of service tokens (for machines).
 
     Args:
     ----------
@@ -18,11 +18,22 @@ class AccessPolicy:
             Display name in Cloudflare
         emails (tuple[str, ...]):
             Addresses let in; duplicates are dropped
+        service_tokens (tuple[str, ...]):
+            Keys of the service tokens let in (see `CloudflareAccess`); the decision is then
+            `non_identity` (Service Auth). A policy has emails or service tokens, not both.
 
     """
 
     policy_name: str
-    emails: tuple[str, ...]
+    emails: tuple[str, ...] = ()
+    service_tokens: tuple[str, ...] = ()
+
+    def __post_init__(self) -> None:
+        if bool(self.emails) == bool(self.service_tokens):
+            _msg: str = (
+                f"Policy '{self.policy_name}' needs emails or service tokens, not both and not none"
+            )
+            raise ValueError(_msg)
 
 
 @dataclass(frozen=True)
@@ -73,9 +84,15 @@ class CloudflareAccess:
             Applications by key; each names the policy keys that guard it
         opts (pulumi.ResourceOptions):
             Parent, provider and protection of every resource
+        service_tokens (Mapping[str, str] | None):
+            Service tokens by key, the value is the display name; for machines that call an
+            application, they send `client_id` and `client_secret` in the `CF-Access-Client-Id`
+            and `CF-Access-Client-Secret` headers. They never expire; rotate by replacing the resource.
 
     Attributes:
     ----------
+        service_tokens (dict[str, cf.ZeroTrustAccessServiceToken]):
+            Service tokens by the same keys as the `service_tokens` argument
         policies (dict[str, cf.ZeroTrustAccessPolicy]):
             Policies by the same keys as the `policies` argument
         apps (dict[str, cf.ZeroTrustAccessApplication]):
@@ -104,9 +121,22 @@ class CloudflareAccess:
         policies: Mapping[str, AccessPolicy],
         apps: Mapping[str, AccessApp],
         opts: pulumi.ResourceOptions,
+        service_tokens: Mapping[str, str] | None = None,
     ) -> None:
         self.name: str = name
         self.account_id: str = account_id
+
+        # Service tokens come first, the policies that let them in refer to them
+        self.service_tokens: dict[str, cf.ZeroTrustAccessServiceToken] = {}
+        for _key, _token_name in (service_tokens or {}).items():
+            self.service_tokens[_key] = cf.ZeroTrustAccessServiceToken(
+                f"{self.name}/token/{_key}",
+                account_id=self.account_id,
+                name=_token_name,
+                duration="forever",
+                opts=opts,
+            )
+
         self.policies: dict[str, cf.ZeroTrustAccessPolicy] = {}
 
         # Create Cloudflare access policies from the provided mapping
@@ -131,12 +161,20 @@ class CloudflareAccess:
                     email=cf.ZeroTrustAccessPolicyIncludeEmailArgs(email=_e),
                 )
             )
+        for _t in sorted(set(policy.service_tokens)):
+            _includes.append(
+                cf.ZeroTrustAccessPolicyIncludeArgs(
+                    service_token=cf.ZeroTrustAccessPolicyIncludeServiceTokenArgs(
+                        token_id=self.service_tokens[_t].id,
+                    ),
+                )
+            )
 
         return cf.ZeroTrustAccessPolicy(
             f"{self.name}/{key}",
             account_id=self.account_id,
             name=policy.policy_name,
-            decision="allow",
+            decision="non_identity" if policy.service_tokens else "allow",
             includes=_includes,
             opts=opts,
         )

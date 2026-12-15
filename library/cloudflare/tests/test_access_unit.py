@@ -82,6 +82,36 @@ class TestAccess:
         assert not _off.allow_any_on_localhost and not _off.allow_any_on_loopback
         assert _on.allow_any_on_localhost and _on.allow_any_on_loopback
 
+    def test_service_token_policy_is_service_auth_and_made_after_the_token(
+        self, fake_resources: list[FakeResource]
+    ):
+        _access_ = _access(
+            service_tokens={"node": "node-token"},
+            policies={"machines": AccessPolicy("m", service_tokens=("node",))},
+            apps={"api": AccessApp("p-api", "api.example.com", ("machines",))},
+        )
+        _token = _access_.service_tokens["node"]
+        assert _token.kwargs["name"] == "node-token"
+        assert _token.kwargs["duration"] == "forever"
+        _policy = _access_.policies["machines"].kwargs
+        assert _policy["decision"] == "non_identity"
+        assert [_i.service_token.token_id for _i in _policy["includes"]] == [_token.id]
+        assert [_r.resource_name for _r in fake_resources] == [
+            "access/token/node",
+            "access/machines",
+            "access/api",
+        ]
+
+    def test_emails_policy_stays_allow(self):
+        assert _access().policies["private"].kwargs["decision"] == "allow"
+
+    @pytest.mark.parametrize(
+        "kwargs", [{}, {"emails": ("a@example.com",), "service_tokens": ("t",)}]
+    )
+    def test_policy_needs_emails_or_service_tokens_not_both(self, kwargs):
+        with pytest.raises(ValueError, match="not both"):
+            AccessPolicy("p", **kwargs)
+
     def test_options_reach_every_resource(self, fake_resources: list[FakeResource]):
         _access()
         assert all(_r.kwargs["opts"].protect for _r in fake_resources)

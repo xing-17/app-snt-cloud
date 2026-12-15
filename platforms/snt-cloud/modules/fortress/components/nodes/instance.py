@@ -75,6 +75,49 @@ class NodeInstance(StackComponent):
         self.outputs[f"{_role}/arn"] = self.node_role.arn
         pulumi.log.info(f"Fortress Node role '{self.node_role_name}' OK")
 
+        # Whatever is under the data prefix is the node's to read, write and delete
+        self.data_policy: iam.RolePolicy | None = None
+        if setting.data is not None:
+            _prefix: str = setting.data.prefix
+            _storage: StackUpstream = stack.upstream("storage")
+            _bucket_arn = _storage.require(f"bucket/{setting.data.bucket_key}/arn")
+            self.data_policy = iam.RolePolicy(
+                f"{_role}/data",
+                name=f"{self.node_name}-data",
+                role=self.node_role.name,
+                policy=_bucket_arn.apply(
+                    lambda _arn: json.dumps(
+                        {
+                            "Version": "2012-10-17",
+                            "Statement": [
+                                {
+                                    "Effect": "Allow",
+                                    "Action": "s3:*",
+                                    "Resource": f"{_arn}/{_prefix}/*",
+                                },
+                                {
+                                    "Effect": "Allow",
+                                    "Action": [
+                                        "s3:ListBucket",
+                                        "s3:ListBucketMultipartUploads",
+                                    ],
+                                    "Resource": _arn,
+                                    "Condition": {
+                                        "StringLike": {"s3:prefix": [_prefix, f"{_prefix}/*"]}
+                                    },
+                                },
+                                {
+                                    "Effect": "Allow",
+                                    "Action": "s3:GetBucketLocation",
+                                    "Resource": _arn,
+                                },
+                            ],
+                        }
+                    )
+                ),
+                opts=self.opts(),
+            )
+
         # Create instance profile for the node
         _profile: str = f"{_node}/profile"
         self.node_profile_name: str = f"{self.node_name}-profile"
@@ -176,7 +219,8 @@ class NodeInstance(StackComponent):
                 "resource_key": self.node_key,
             },
             opts=self.opts(
-                # protect=True,                     # Disabled for testings
+                # # Disabled for testings
+                # protect=True,
                 ignore_changes=["ami", "key_name"],
                 depends_on=[self.node_role_ssm],
             ),

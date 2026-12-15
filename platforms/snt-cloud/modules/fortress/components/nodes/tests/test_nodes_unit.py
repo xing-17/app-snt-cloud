@@ -51,7 +51,7 @@ _RESOURCES = {
             "zone_id": _ZONE,
             "zone": "example.com",
             "team_domain": "team.cloudflareaccess.com",
-            "emails": ["a@example.com"],
+            "users": {"a": "a@example.com"},
             "redirect_uris": ["https://chatgpt.com/connector_platform_oauth_redirect"],
         },
         "nodes": {
@@ -216,3 +216,41 @@ class TestInstanceSettingValidation(_NodesCase):
     def test_bad_ssh_public_key_fails(self, key: str):
         with pytest.raises(ValueError, match="ssh_public_key"):
             self._build_with(ssh_public_key=key)
+
+
+class TestNodeData(_NodesCase):
+    upstream_modules = ("vpc", "storage")
+    stack_references = {
+        **_NodesCase.stack_references,
+        _STORAGE: {
+            "bucket/general/arn": "arn:aws:s3:::general",
+            "bucket/general/name": "general",
+        },
+    }
+
+    def _stack(self):
+        _res = copy.deepcopy(_RESOURCES)
+        _res["fortress"]["nodes"]["snt"]["instance"]["data"] = {
+            "bucket_key": "general",
+            "prefix": "fortress",
+        }
+        return self.build(Stack, context=self.make_context(resources=_res))
+
+    def test_only_the_node_with_data_gets_a_policy(self):
+        self._stack()
+        assert [_r.name for _r in self.resources_of(_POLICY)] == ["node/snt/role/data"]
+
+    def test_policy_is_unrestricted_under_the_prefix(self):
+        self._stack()
+        _inputs = self.resource("node/snt/role/data", _POLICY).inputs
+        assert _inputs["role"] == f"{_PREFIX}-snt-role"
+        _statements = json.loads(_inputs["policy"])["Statement"]
+        assert _statements[0] == {
+            "Effect": "Allow",
+            "Action": "s3:*",
+            "Resource": "arn:aws:s3:::general/fortress/*",
+        }
+        assert _statements[1]["Resource"] == "arn:aws:s3:::general"
+        assert _statements[1]["Condition"] == {
+            "StringLike": {"s3:prefix": ["fortress", "fortress/*"]}
+        }

@@ -19,6 +19,8 @@ _ACCOUNT = "a" * 32
 _ZONE = "b" * 32
 _PUBLIC_KEY = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAItest node"
 _UPSTREAM = "organization/vpc/snt-prod-vpc-stack"
+_STORAGE = "organization/storage/snt-prod-storage-stack"
+_POLICY = "aws:iam/rolePolicy:RolePolicy"
 _PREFIX = "snt-prod-fortress"
 
 

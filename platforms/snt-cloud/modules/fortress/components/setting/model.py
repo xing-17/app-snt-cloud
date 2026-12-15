@@ -42,11 +42,30 @@ Port = Annotated[
     ),
 ]
 
+# `<team>.cloudflareaccess.com`, the issuer of the Access tokens
+TeamDomain = Annotated[
+    str,
+    Field(
+        pattern=r"^[a-z0-9][a-z0-9-]*\.cloudflareaccess\.com$",
+    ),
+]
+
+# The private Node always listens here, no endpoint may take it
+NODE_PORT = 8800
+
 # One address, no wildcard
 Email = Annotated[
     str,
     Field(
         pattern=r"^[^@\s*]+@[^@\s*]+\.[^@\s*]+$",
+    ),
+]
+
+# Caller name of a person, in the shape the app accepts
+UserName = Annotated[
+    str,
+    Field(
+        pattern=r"^[a-z0-9][a-z0-9-]{0,31}$",
     ),
 ]
 
@@ -67,10 +86,21 @@ class EndpointSetting(_Model):
     @field_validator("port")
     @classmethod
     def check_port(cls, value: int) -> int:
-        if value == 8800:
-            _msg: str = "Port 8800 is reserved for the private Node"
+        if value == NODE_PORT:
+            _msg: str = f"Port {NODE_PORT} is reserved for the private Node"
             raise ValueError(_msg)
         return value
+
+
+class ApiSetting(_Model):
+    """
+    The entrance of the Node itself, for the hosts of other nodes; public hostname is `{host}.{zone}`.
+
+    It always reaches the Node on its own port 8800. Access lets in only a service token, which
+    the hosts of the other nodes carry; the Node still checks its own bearer token.
+    """
+
+    host: Label
 
 
 class InstanceSetting(_Model):
@@ -95,10 +125,28 @@ class CloudflareSetting(_Model):
     account_id: CloudflareId
     zone_id: CloudflareId
     zone: Zone
-    emails: list[Email] = Field(min_length=1)
+    team_domain: TeamDomain
+    # Caller name -> email of the people allowed in
+    users: dict[UserName, Email] = Field(min_length=1)
     redirect_uris: list[str] = Field(min_length=1)
     allow_any_on_localhost: bool = False
     allow_any_on_loopback: bool = False
+
+    @property
+    def emails(self) -> list[str]:
+        return list(self.users.values())
+
+    @field_validator("users")
+    @classmethod
+    def check_users(
+        cls,
+        values: dict[str, str],
+    ) -> dict[str, str]:
+        _emails: list[str] = [_v.lower() for _v in values.values()]
+        if len(_emails) != len(set(_emails)):
+            _msg: str = "Duplicate email in users"
+            raise ValueError(_msg)
+        return values
 
     @field_validator("redirect_uris")
     @classmethod
@@ -121,24 +169,46 @@ class CloudflareSetting(_Model):
 
 
 class NodeSetting(_Model):
-    """One machine and its public entrance: a tunnel carrying `mcp` and, optionally, `web`."""
+    """
+    One machine and its public entrances, on one tunnel.
+
+    `mcp` and `web` serve people and AI clients. `api` opens the Node itself to the hosts of
+    other nodes, which then list this node next to their own. A node with none of them has no
+    entrance at all.
+    """
 
     host: Literal["ec2", "local"]
     tunnel: Label
     instance: InstanceSetting | None = None
-    mcp: EndpointSetting
+    mcp: EndpointSetting | None = None
     web: EndpointSetting | None = None
+    api: ApiSetting | None = None
 
     @model_validator(mode="after")
     def check_node(self) -> Self:
         if (self.host == "ec2") != (self.instance is not None):
             _msg: str = "`instance` is required for `host: ec2` and not allowed for `host: local`"
             raise ValueError(_msg)
-        if self.web is not None:
+        if self.mcp is None and self.web is None and self.api is None:
+            _msg = "a node needs at least one of `mcp`, `web` and `api`"
+            raise ValueError(_msg)
+        if self.mcp is not None and self.web is not None:
             if self.web.host == self.mcp.host or self.web.port == self.mcp.port:
                 _msg = "mcp and web need distinct hosts and ports"
                 raise ValueError(_msg)
         return self
+
+
+class CodeSetting(_Model):
+    """Where the app comes from and where it is staged for the `host: ec2` nodes."""
+
+    # Fetched with the local git credentials, so a private repository works
+    repo: str
+    ref: str = "main"
+    # Key of the bucket in the `storage` module
+    bucket_key: str
+    # `uv sync --extra` of the node
+    extras: list[str] = Field(default_factory=list)
 
 
 class FortressSetting(_Model):
@@ -146,6 +216,7 @@ class FortressSetting(_Model):
 
     cloudflare: CloudflareSetting
     nodes: dict[str, NodeSetting] = Field(min_length=1)
+    code: CodeSetting | None = None
 
     @model_validator(mode="after")
     def check_unique(self) -> Self:
@@ -153,9 +224,9 @@ class FortressSetting(_Model):
         _hosts: list[str] = []
         for _node in self.nodes.values():
             _tunnels.append(_node.tunnel)
-            _hosts.append(_node.mcp.host)
-            if _node.web is not None:
-                _hosts.append(_node.web.host)
+            for _endpoint in (_node.mcp, _node.web, _node.api):
+                if _endpoint is not None:
+                    _hosts.append(_endpoint.host)
 
         for _what, _values in (("tunnel", _tunnels), ("host", _hosts)):
             if len(_values) != len(set(_values)):
@@ -165,6 +236,6 @@ class FortressSetting(_Model):
 
     def hostname(
         self,
-        endpoint: EndpointSetting,
+        endpoint: EndpointSetting | ApiSetting,
     ) -> str:
         return f"{endpoint.host}.{self.cloudflare.zone}"

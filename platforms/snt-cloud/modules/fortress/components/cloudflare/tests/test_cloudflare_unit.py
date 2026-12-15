@@ -38,7 +38,7 @@ _RESOURCES = {
             "zone_id": _ZONE,
             "zone": "example.com",
             "team_domain": "team.cloudflareaccess.com",
-            "emails": ["b@example.com", "a@example.com"],
+            "users": {"b": "b@example.com", "a": "a@example.com"},
             "redirect_uris": [_CALLBACK],
             "allow_any_on_localhost": True,
         },
@@ -319,7 +319,7 @@ class TestSettingValidation(StackTestCase):
 
     def test_wildcard_email_is_rejected(self):
         def _m(f):
-            f["cloudflare"]["emails"] = ["*@example.com"]
+            f["cloudflare"]["users"] = {"a": "*@example.com"}
 
         with pytest.raises(ValueError):
             self._build_with(_m)

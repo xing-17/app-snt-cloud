@@ -22,16 +22,16 @@ class CloudflareUnit(StackComponent):
 
     ```
     CloudflareUnit(key)
-        ├─ Access Policy                 ×1   Allow + 邮箱,所有 mcp 和 web 共用
-        └─ 每个 node 各一份:
-            ├─ Tunnel                    ×1   名称 = node.tunnel
-            │   └─ Tunnel Config         ×1   每个 endpoint 一条路由(主机名 → http://127.0.0.1:port)
-            ├─ 开了 api 的 node:
-            │   ├─ Service Token         ×1   别的 node 的 host 用它访问这个 node
-            │   └─ Access Policy         ×1   Service Auth,只放行这个 token
-            └─ 每个 endpoint(mcp、web、api,各自可选):
-                ├─ Access Application    ×1   名称 = {tunnel}-{endpoint},域名 = {host}.{zone}
-                └─ DNS CNAME             ×1   主机名 → 这个 node 的 Tunnel
+        ├─ Access Policy                 ×1   Allow + email, shared across all mcp and web endpoints
+        └─ Per node:
+            ├─ Tunnel                    ×1   name = node.tunnel
+            │   └─ Tunnel Config         ×1   one ingress route per endpoint (hostname → http://127.0.0.1:port)
+            ├─ Nodes with api enabled:
+            │   ├─ Service Token         ×1   used by other nodes' hosts to call this node
+            │   └─ Access Policy         ×1   Service Auth, allows only this token
+            └─ Per endpoint (mcp, web, api; each optional):
+                ├─ Access Application    ×1   name = {tunnel}-{endpoint}, domain = {host}.{zone}
+                └─ DNS CNAME             ×1   hostname → this node's Tunnel
     ```
 
     Attributes:
@@ -69,12 +69,17 @@ class CloudflareUnit(StackComponent):
         # Ensure CloudFlare provider for this component
         _opts = self.opts(provider=cfprovider)
 
-        # Per node: public hostname and local origin of each endpoint, and the keys of its apps
+        # Per node means
+        # public hostname and local origin of each endpoint
+        # and the keys of its apps
         self.hosts: dict[str, dict[str, str]] = {}
         _origins: dict[str, dict[str, cloudflare.TunnelOrigin]] = {}
         _app_keys: dict[str, list[str]] = {}
         apps: dict[str, cloudflare.AccessApp] = {}
-        # The people policy, shared by every mcp and web; one more per node that opens its `api`
+
+        # The people policy,
+        # shared by every mcp and web;
+        # one more per node that opens its `api`
         _policies: dict[str, cloudflare.AccessPolicy] = {
             "private": cloudflare.AccessPolicy(
                 policy_name=f"{key}-private",
@@ -83,14 +88,17 @@ class CloudflareUnit(StackComponent):
         }
         _service_tokens: dict[str, str] = {}
         for _node_key, _node in setting.nodes.items():
-            # Init per-node endpoints, each with the port of its local origin and the policy that guards it
+            # Init per-node endpoints,
+            # each with the port of its local origin
+            # and the policy that guards it
             _endpoints: dict[str, tuple[EndpointSetting | ApiSetting, int, str]] = {}
             if _node.mcp is not None:
                 _endpoints["mcp"] = (_node.mcp, _node.mcp.port, "private")
             if _node.web is not None:
                 _endpoints["web"] = (_node.web, _node.web.port, "private")
             if _node.api is not None:
-                # Only machines holding the service token of this node get through
+                # Only machines holding the service token
+                # of this node get through
                 _endpoints["api"] = (_node.api, NODE_PORT, f"service-{_node_key}")
                 _service_tokens[_node_key] = f"{key}-{_node_key}-api"
                 _policies[f"service-{_node_key}"] = cloudflare.AccessPolicy(
@@ -98,6 +106,7 @@ class CloudflareUnit(StackComponent):
                     service_tokens=(_node_key,),
                 )
 
+            # Init per-node structures for hosts, origins, and app keys
             self.hosts[_node_key] = {}
             _origins[_node_key] = {}
             _app_keys[_node_key] = []
@@ -105,8 +114,8 @@ class CloudflareUnit(StackComponent):
                 _host: str = setting.hostname(_endpoint)
                 self.hosts[_node_key][_name] = _host
                 _origins[_node_key][_name] = cloudflare.TunnelOrigin(
-                    _host,
-                    f"http://127.0.0.1:{_port}",
+                    hostname=_host,
+                    service=f"http://127.0.0.1:{_port}",
                 )
 
                 # OAuth callbacks are for MCP clients only
@@ -123,6 +132,8 @@ class CloudflareUnit(StackComponent):
                 )
                 pulumi.log.info(f"Cloudflare AccessApp '{_app_key}' OK")
 
+        # Cloudflare Access resource with the
+        # accumulated policies, apps, and service tokens
         self.access: cloudflare.CloudflareAccess = cloudflare.CloudflareAccess(
             f"cloudflare/access/{key}",
             account_id=_conf.account_id,
@@ -134,6 +145,7 @@ class CloudflareUnit(StackComponent):
         self.service_tokens = self.access.service_tokens
         pulumi.log.info(f"Cloudflare Access '{key}' OK.")
 
+        # Init per-node Cloudflare tunnels and retrieve their tokens
         self.gateways: dict[str, cloudflare.CloudflareTunnel] = {}
         self.tokens: dict[str, pulumi.Output[str]] = {}
         for _node_key, _node in setting.nodes.items():
@@ -159,15 +171,22 @@ class CloudflareUnit(StackComponent):
             self.outputs[f"cloudflare/tunnel/{_node_key}/token"] = self.tokens[_node_key]
             pulumi.log.info(f"Cloudflare Tunnel '{_node_key}' OK")
 
+        # Cloudflare Access outputs
         for _k, _policy in self.access.policies.items():
             self.outputs[f"cloudflare/access/{key}/{_k}/id"] = _policy.id
+
+        # Cloudflare Access app outputs
         for _k, _app in self.access.apps.items():
             self.outputs[f"cloudflare/access/{key}/{_k}/aud"] = _app.aud
+
+        # Cloudflare Access service token outputs
+        # used in fortress for authenticating
         for _k, _service_token in self.service_tokens.items():
+            _client_secret = pulumi.Output.secret(_service_token.client_secret)
             self.outputs[f"cloudflare/access/{key}/{_k}/client-id"] = _service_token.client_id
-            self.outputs[f"cloudflare/access/{key}/{_k}/client-secret"] = pulumi.Output.secret(
-                _service_token.client_secret
-            )
+            self.outputs[f"cloudflare/access/{key}/{_k}/client-secret"] = _client_secret
+
+        # Cloudflare DNS outputs
         for _node_key, _hosts in self.hosts.items():
             for _name, _host in _hosts.items():
                 self.outputs[f"cloudflare/dns/{_node_key}/{_name}/hostname"] = _host

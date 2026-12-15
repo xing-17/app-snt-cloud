@@ -39,6 +39,7 @@ def _ec2(name: str, mcp: int, **instance: Any) -> dict[str, Any]:
         "instance_type": "t3.small",
         "volume_size": 30,
         "ami_parameter": "/aws/service/ami/test",
+        "env_parameter": "/fortress/test/env",
         **instance,
     }
     return {**_local(name, mcp), "host": "ec2", "instance": _instance}
@@ -71,7 +72,7 @@ def _token(monkeypatch: pytest.MonkeyPatch) -> None:
 class _NodesCase(StackTestCase):
     module = "fortress"
     resources = _RESOURCES
-    upstream_modules = ("vpc",)
+    upstream_modules = ("vpc", "storage")
     stack_references = {
         _UPSTREAM: {
             "vpc/main/id": "vpc-1",

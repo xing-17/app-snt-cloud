@@ -53,7 +53,10 @@ class CloudflareUnit(StackComponent):
         setting: FortressSetting,
         cf: cf.Provider,
     ) -> None:
-        super().__init__(stack, f"cloudflare/{key}")
+        super().__init__(
+            stack,
+            f"cloudflare/{key}",
+        )
         self.setting: FortressSetting = setting
         _conf = setting.cloudflare
 

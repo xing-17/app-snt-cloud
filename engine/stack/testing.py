@@ -61,6 +61,8 @@ class StackMocks(pulumi.runtime.Mocks):
             _state["outputs"] = self.stack_references.get(_stackname, {})
         if args.typ == "random:index/randomBytes:RandomBytes":
             _state["hex"] = args.name.encode().hex()
+        if args.typ == "aws:s3/bucket:Bucket":
+            _state["arn"] = f"arn:aws:s3:::{args.inputs['bucket']}"
         _recorded: RecordedResource = RecordedResource(
             type=args.typ,
             name=args.name,
@@ -170,6 +172,7 @@ class StackTestCase:
 
     platform: ClassVar[str] = "snt"
     account: ClassVar[str] = "prod"
+    account_name: ClassVar[str] = "snt-cloud-prod"
     module: ClassVar[str] = "storage"
     account_id: ClassVar[str] = "123456789012"
     region: ClassVar[str] = "ap-southeast-2"
@@ -210,6 +213,7 @@ class StackTestCase:
         _opts: dict[str, Any] = {
             "platform": self.platform,
             "account": self.account,
+            "account_name": self.account_name,
             "module": self.module,
             "account_id": self.account_id,
             "region": self.region,
@@ -228,6 +232,7 @@ class StackTestCase:
             ),  # type: ignore[arg-type]
             account=SimpleNamespace(  # type: ignore[arg-type]
                 code=_opts["account"],
+                name=_opts["account_name"],
                 profile=SimpleNamespace(
                     account=_opts["account_id"],
                     region=_opts["region"],

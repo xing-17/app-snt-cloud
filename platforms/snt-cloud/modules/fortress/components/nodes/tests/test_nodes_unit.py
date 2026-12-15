@@ -19,7 +19,7 @@ _ACCOUNT = "a" * 32
 _ZONE = "b" * 32
 _PUBLIC_KEY = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAItest node"
 _UPSTREAM = "organization/vpc/snt-prod-vpc-stack"
-_PREFIX = "snt-prod-fortress-node"
+_PREFIX = "snt-prod-fortress"
 
 
 def _local(name: str, mcp: int) -> dict[str, Any]:

@@ -1,7 +1,7 @@
 import json
 
 import pulumi
-from pulumi_aws import ec2, iam, ssm
+from pulumi_aws import ec2, iam, s3, ssm
 
 from engine.stack import (
     StackComponent,
@@ -75,48 +75,57 @@ class NodeInstance(StackComponent):
         self.outputs[f"{_role}/arn"] = self.node_role.arn
         pulumi.log.info(f"Fortress Node role '{self.node_role_name}' OK")
 
-        # Whatever is under the data prefix is the node's to read, write and delete
-        self.data_policy: iam.RolePolicy | None = None
-        if setting.data is not None:
-            _prefix: str = setting.data.prefix
-            _storage: StackUpstream = stack.upstream("storage")
-            _bucket_arn = _storage.require(f"bucket/{setting.data.bucket_key}/arn")
-            self.data_policy = iam.RolePolicy(
-                f"{_role}/data",
-                name=f"{self.node_name}-data",
-                role=self.node_role.name,
-                policy=_bucket_arn.apply(
-                    lambda _arn: json.dumps(
-                        {
-                            "Version": "2012-10-17",
-                            "Statement": [
-                                {
-                                    "Effect": "Allow",
-                                    "Action": "s3:*",
-                                    "Resource": f"{_arn}/{_prefix}/*",
-                                },
-                                {
-                                    "Effect": "Allow",
-                                    "Action": [
-                                        "s3:ListBucket",
-                                        "s3:ListBucketMultipartUploads",
-                                    ],
-                                    "Resource": _arn,
-                                    "Condition": {
-                                        "StringLike": {"s3:prefix": [_prefix, f"{_prefix}/*"]}
-                                    },
-                                },
-                                {
-                                    "Effect": "Allow",
-                                    "Action": "s3:GetBucketLocation",
-                                    "Resource": _arn,
-                                },
-                            ],
-                        }
-                    )
-                ),
-                opts=self.opts(),
-            )
+        # The node's own bucket, all of it is the node's to read, write and delete
+        _account_name: str | None = self.context.account.name
+        if not _account_name:
+            _msg: str = "The account needs a `name` to name the data bucket of a node"
+            raise ValueError(_msg)
+        _bucket: str = f"{_node}/bucket"
+        self.bucket_name: str = f"{_account_name}-fortress-{self.node_key}"
+        self.bucket = s3.Bucket(
+            _bucket,
+            bucket=self.bucket_name,
+            tags={
+                "resource_name": self.bucket_name,
+                "resource_key": self.node_key,
+            },
+            opts=self.opts(protect=True),
+        )
+        self.outputs[f"{_bucket}/id"] = self.bucket.id
+        self.outputs[f"{_bucket}/arn"] = self.bucket.arn
+        self.outputs[f"{_bucket}/name"] = self.bucket.bucket
+        pulumi.log.info(f"Fortress Node bucket '{self.bucket_name}' OK")
+
+        self.data_policy = iam.RolePolicy(
+            f"{_role}/data",
+            name=f"{self.node_name}-data",
+            role=self.node_role.name,
+            policy=self.bucket.arn.apply(
+                lambda _arn: json.dumps(
+                    {
+                        "Version": "2012-10-17",
+                        "Statement": [
+                            {
+                                "Effect": "Allow",
+                                "Action": "s3:*",
+                                "Resource": f"{_arn}/*",
+                            },
+                            {
+                                "Effect": "Allow",
+                                "Action": [
+                                    "s3:ListBucket",
+                                    "s3:ListBucketMultipartUploads",
+                                    "s3:GetBucketLocation",
+                                ],
+                                "Resource": _arn,
+                            },
+                        ],
+                    }
+                )
+            ),
+            opts=self.opts(),
+        )
+        pulumi.log.info(f"Fortress Node data policy '{self.node_name}-data' OK")
 
         # Create instance profile for the node
         _profile: str = f"{_node}/profile"

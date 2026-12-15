@@ -19,7 +19,7 @@ _ACCOUNT = "a" * 32
 _ZONE = "b" * 32
 _PUBLIC_KEY = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAItest node"
 _UPSTREAM = "organization/vpc/snt-prod-vpc-stack"
-_STORAGE = "organization/storage/snt-prod-storage-stack"
+_BUCKET = "aws:s3/bucket:Bucket"
 _POLICY = "aws:iam/rolePolicy:RolePolicy"
 _PREFIX = "snt-prod-fortress"
 
@@ -219,38 +219,36 @@ class TestInstanceSettingValidation(_NodesCase):
 
 
 class TestNodeData(_NodesCase):
-    upstream_modules = ("vpc", "storage")
-    stack_references = {
-        **_NodesCase.stack_references,
-        _STORAGE: {
-            "bucket/general/arn": "arn:aws:s3:::general",
-            "bucket/general/name": "general",
-        },
-    }
+    def test_each_ec2_node_gets_its_own_protected_bucket(self):
+        _stack = self.build(Stack)
+        assert sorted(_r.name for _r in self.resources_of(_BUCKET)) == [
+            "node/bare/bucket",
+            "node/snt/bucket",
+        ]
+        _node = _stack.nodes.instances["snt"]
+        assert _node.bucket_name == "snt-cloud-prod-fortress-snt"
+        assert self.resource("node/snt/bucket", _BUCKET).inputs["bucket"] == _node.bucket_name
+        assert _node.bucket._protect is True
 
-    def _stack(self):
-        _res = copy.deepcopy(_RESOURCES)
-        _res["fortress"]["nodes"]["snt"]["instance"]["data"] = {
-            "bucket_key": "general",
-            "prefix": "fortress",
-        }
-        return self.build(Stack, context=self.make_context(resources=_res))
+    def test_bucket_outputs(self):
+        _out = self.build(Stack).outputs
+        assert self.resolve(_out["node/snt/bucket/name"]) == "snt-cloud-prod-fortress-snt"
+        assert "node/snt/bucket/arn" in _out
 
-    def test_only_the_node_with_data_gets_a_policy(self):
-        self._stack()
-        assert [_r.name for _r in self.resources_of(_POLICY)] == ["node/snt/role/data"]
-
-    def test_policy_is_unrestricted_under_the_prefix(self):
-        self._stack()
+    def test_policy_is_unrestricted_in_the_bucket(self):
+        self.build(Stack)
+        assert sorted(_r.name for _r in self.resources_of(_POLICY)) == [
+            "node/bare/role/data",
+            "node/snt/role/data",
+        ]
         _inputs = self.resource("node/snt/role/data", _POLICY).inputs
         assert _inputs["role"] == f"{_PREFIX}-snt-role"
         _statements = json.loads(_inputs["policy"])["Statement"]
+        _arn = "arn:aws:s3:::snt-cloud-prod-fortress-snt"
         assert _statements[0] == {
             "Effect": "Allow",
             "Action": "s3:*",
-            "Resource": "arn:aws:s3:::general/fortress/*",
+            "Resource": f"{_arn}/*",
         }
-        assert _statements[1]["Resource"] == "arn:aws:s3:::general"
-        assert _statements[1]["Condition"] == {
-            "StringLike": {"s3:prefix": ["fortress", "fortress/*"]}
-        }
+        assert _statements[1]["Resource"] == _arn
+        assert "Condition" not in _statements[1]

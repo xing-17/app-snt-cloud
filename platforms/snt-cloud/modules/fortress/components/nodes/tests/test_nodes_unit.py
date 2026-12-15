@@ -72,7 +72,7 @@ def _token(monkeypatch: pytest.MonkeyPatch) -> None:
 class _NodesCase(StackTestCase):
     module = "fortress"
     resources = _RESOURCES
-    upstream_modules = ("vpc", "storage")
+    upstream_modules = ("vpc",)
     stack_references = {
         _UPSTREAM: {
             "vpc/main/id": "vpc-1",

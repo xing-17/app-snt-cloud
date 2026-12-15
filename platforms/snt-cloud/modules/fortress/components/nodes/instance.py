@@ -73,7 +73,7 @@ class NodeInstance(StackComponent):
             opts=self.opts(),
         )
         self.outputs[f"{_role}/arn"] = self.node_role.arn
-        pulumi.log.info(f"Role '{self.node_role_name}' OK")
+        pulumi.log.info(f"Fortress Node role '{self.node_role_name}' OK")
 
         # Create instance profile for the node
         _profile: str = f"{_node}/profile"
@@ -89,7 +89,7 @@ class NodeInstance(StackComponent):
             opts=self.opts(),
         )
         self.outputs[f"{_profile}/arn"] = self.node_profile.arn
-        pulumi.log.info(f"Instance profile '{self.node_profile_name}' OK")
+        pulumi.log.info(f"Fortress Node instance profile '{self.node_profile_name}' OK")
 
         # Create security group for the node
         # Allow all outbound traffic, no inbound traffic
@@ -119,7 +119,7 @@ class NodeInstance(StackComponent):
         )
         self.outputs[f"{_sg}/id"] = self.node_sg.id
         self.outputs[f"{_sg}/arn"] = self.node_sg.arn
-        pulumi.log.info(f"Security group '{self.node_sg_name}' OK")
+        pulumi.log.info(f"Fortress Node security group '{self.node_sg_name}' OK")
 
         # The key is read at first boot only
         # so it is ignored on later runs (below)
@@ -186,7 +186,7 @@ class NodeInstance(StackComponent):
         self.outputs[f"{_node}/name"] = self.node_name
         self.outputs[f"{_node}/instance_type"] = self.instance_type
         self.outputs[f"{_node}/private_ip"] = self.instance.private_ip
-        pulumi.log.info(f"Node '{self.node_name}' OK [{self.instance_type}]")
+        pulumi.log.info(f"Fortress Node instance '{self.node_name}' OK [{self.instance_type}]")
 
         # Elastic IP for the node
         _eip: str = f"{_node}/eip"
@@ -204,6 +204,6 @@ class NodeInstance(StackComponent):
         )
         self.outputs[f"{_node}/public_ip"] = self.eip.public_ip
         self.outputs[f"{_eip}/id"] = self.eip.id
-        pulumi.log.info(f"EIP '{self.eip_name}' OK")
+        pulumi.log.info(f"Fortress Node EIP '{self.eip_name}' OK")
 
         self.done()

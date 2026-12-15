@@ -50,6 +50,7 @@ _RESOURCES = {
             "account_id": _ACCOUNT,
             "zone_id": _ZONE,
             "zone": "example.com",
+            "team_domain": "team.cloudflareaccess.com",
             "emails": ["a@example.com"],
             "redirect_uris": ["https://chatgpt.com/connector_platform_oauth_redirect"],
         },

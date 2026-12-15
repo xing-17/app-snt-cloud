@@ -49,9 +49,9 @@ class CloudflareUnit(StackComponent):
     def __init__(
         self,
         stack: StackFramework,
-        key: str,
         setting: FortressSetting,
         cf: cf.Provider,
+        key: str = "fortress",
     ) -> None:
         super().__init__(
             stack,

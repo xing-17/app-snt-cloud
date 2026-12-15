@@ -8,7 +8,8 @@ _CLOUDFLARE: dict[str, Any] = {
     "account_id": "a" * 32,
     "zone_id": "b" * 32,
     "zone": "example.com",
-    "emails": ["a@example.com"],
+    "team_domain": "team.cloudflareaccess.com",
+    "users": {"a": "a@example.com"},
     "redirect_uris": ["https://chatgpt.com/connector_platform_oauth_redirect"],
 }
 
@@ -55,7 +56,32 @@ def test_duplicate_tunnel_across_nodes_rejected() -> None:
         FortressSetting.model_validate(_setting(a=_a, b=_b))
 
 
+def test_node_needs_an_entrance() -> None:
+    _bare = {"host": "local", "tunnel": "bare-tunnel"}
+    with pytest.raises(ValidationError, match="at least one"):
+        FortressSetting.model_validate(_setting(bare=_bare))
+
+
+def test_api_only_node_is_valid_and_its_host_is_unique() -> None:
+    _api = {"host": "local", "tunnel": "far-tunnel", "api": {"host": "far-node"}}
+    _setting_obj = FortressSetting.model_validate(_setting(far=_api))
+    assert _setting_obj.hostname(_setting_obj.nodes["far"].api) == "far-node.example.com"
+    _clash = _node("main", 9000) | {"api": {"host": "main-mcp"}}
+    with pytest.raises(ValidationError, match="Duplicate host"):
+        FortressSetting.model_validate(_setting(main=_clash))
+
+
 def test_redirect_uri_must_be_https() -> None:
     _bad = _CLOUDFLARE | {"redirect_uris": ["http://example.com/callback"]}
     with pytest.raises(ValidationError, match="HTTPS"):
         FortressSetting.model_validate({"cloudflare": _bad, "nodes": {"main": _node("main", 9000)}})
+
+
+def test_users_need_a_caller_name_and_unique_emails() -> None:
+    _nodes = {"main": _node("main", 9000)}
+    _same = _CLOUDFLARE | {"users": {"a": "a@example.com", "b": "A@example.com"}}
+    with pytest.raises(ValidationError, match="Duplicate email"):
+        FortressSetting.model_validate({"cloudflare": _same, "nodes": _nodes})
+    _bad = _CLOUDFLARE | {"users": {"Bad Name": "a@example.com"}}
+    with pytest.raises(ValidationError):
+        FortressSetting.model_validate({"cloudflare": _bad, "nodes": _nodes})

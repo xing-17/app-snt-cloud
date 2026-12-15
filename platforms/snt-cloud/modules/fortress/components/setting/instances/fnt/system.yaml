@@ -1,0 +1,40 @@
+# ------------------------------------------------------------------------------
+# Central configuration of all components
+# Secrets are ${NAME} references, filled from settings/.env (local) or the environment (cloud)
+# Tags are derived, none are written here, and `node` is the stack's
+# ------------------------------------------------------------------------------
+
+# System log configuration [sys only]
+log:
+  name: system
+  level: INFO
+  timezone: Australia/Sydney
+  console_verbose: true
+  console_format: COLORTEXT
+  file_path: "./local/.logs/system"
+  file_max_items: 10000
+
+identities:
+  - name: fnt_local_admin
+    platform: local
+
+# ------------------------------------------------------------------------------
+# Sources configuration section
+#
+# Derived for every source, so not written here:
+#   vault.name, store.name       the source name
+#   vault.path, store.path       ./local/{vault,store}/source/<source name>
+#   provision_path               ./local/provision/source/<source name>
+#   log                          the system log, named <source name>, in the source's timezone
+# ------------------------------------------------------------------------------
+sources:
+
+  # NSW VG data source configuration
+  - name: fnt_local_nswvg
+    provider: nswvg
+    timezone: Australia/Sydney
+    description: NSW VG private data source
+    vault:
+      filesystem: local
+    store:
+      storesystem: file

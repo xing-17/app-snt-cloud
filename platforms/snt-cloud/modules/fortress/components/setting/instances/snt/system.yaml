@@ -1,0 +1,59 @@
+# ------------------------------------------------------------------------------
+# Central configuration of all components
+# Secrets are ${NAME} references, filled from settings/.env (local) or the environment (cloud)
+# Tags are derived, none are written here, and `node` is the stack's
+# ------------------------------------------------------------------------------
+
+# System log configuration [sys only]
+log:
+  name: system
+  level: INFO
+  timezone: Australia/Sydney
+  console_verbose: true
+  console_format: COLORTEXT
+  file_path: "./local/.logs/system"
+  file_max_items: 10000
+
+identities:
+  # The instance role of the node
+  - name: snt_cloud_admin
+    platform: aws
+    type: chain
+
+# ------------------------------------------------------------------------------
+# Sources configuration section
+#
+# Derived for every source, so not written here:
+#   vault.name, store.name       the source name
+#   provision_path               ./local/provision/source/<source name>
+#   log                          the system log, named <source name>, in the source's timezone
+# The stack adds `node`, the region, and for an s3 vault and store the bucket of the node,
+#   <account name>-fortress-<node key>; the prefix is then the app's own
+#   {vault,store}/source/<source name>
+# ------------------------------------------------------------------------------
+sources:
+
+  # ABS data source configuration
+  - name: snt_cloud_abs
+    provider: abs
+    timezone: Australia/Sydney
+    description: ABS private data source
+    timeout_seconds: 120
+    vault:
+      filesystem: s3
+      identity: snt_cloud_admin
+    store:
+      storesystem: s3
+      identity: snt_cloud_admin
+
+  # RBA data source configuration
+  - name: snt_cloud_rba
+    provider: rba
+    timezone: Australia/Sydney
+    description: RBA private data source
+    vault:
+      filesystem: s3
+      identity: snt_cloud_admin
+    store:
+      storesystem: s3
+      identity: snt_cloud_admin

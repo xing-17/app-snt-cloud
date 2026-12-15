@@ -81,6 +81,12 @@ class InstanceSetting(_Model):
     instance_type: str
     volume_size: int = Field(gt=0)
     ami_parameter: str
+    # Public half only; 
+    # connect with SSH over SSM, so the security group stays closed
+    ssh_public_key: str | None = Field(
+        default=None,
+        pattern=r"^ssh-(ed25519|rsa) \S+( .*)?$",
+    )
 
 
 class CloudflareSetting(_Model):

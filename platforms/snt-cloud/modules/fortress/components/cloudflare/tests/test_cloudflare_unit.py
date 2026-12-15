@@ -3,6 +3,7 @@ from typing import Any
 
 import pulumi
 import pytest
+import yaml
 from fortress.module import Stack
 
 from engine.stack.testing import StackTestCase
@@ -12,6 +13,7 @@ _APP = "cloudflare:index/zeroTrustAccessApplication:ZeroTrustAccessApplication"
 _TUNNEL = "cloudflare:index/zeroTrustTunnelCloudflared:ZeroTrustTunnelCloudflared"
 _ROUTES = "cloudflare:index/zeroTrustTunnelCloudflaredConfig:ZeroTrustTunnelCloudflaredConfig"
 _DNS = "cloudflare:index/dnsRecord:DnsRecord"
+_TOKEN_TYPE = "cloudflare:index/zeroTrustAccessServiceToken:ZeroTrustAccessServiceToken"  # noqa: S105
 
 _ACCOUNT = "a" * 32
 _ZONE = "b" * 32
@@ -35,6 +37,7 @@ _RESOURCES = {
             "account_id": _ACCOUNT,
             "zone_id": _ZONE,
             "zone": "example.com",
+            "team_domain": "team.cloudflareaccess.com",
             "emails": ["b@example.com", "a@example.com"],
             "redirect_uris": [_CALLBACK],
             "allow_any_on_localhost": True,
@@ -183,6 +186,73 @@ class TestCloudflareUnit(StackTestCase):
         )
         assert "cloudflare/access/fortress/one-web/aud" in _stack.outputs
         assert "cloudflare/access/fortress/two-web/aud" not in _stack.outputs
+
+
+class TestNodeApi(StackTestCase):
+    """A node with only an `api`: no mcp and web, reached by the hosts of the other nodes."""
+
+    module = "fortress"
+
+    def _stack(self):
+        _res = copy.deepcopy(_RESOURCES)
+        _res["fortress"]["nodes"]["far"] = {
+            "host": "local",
+            "tunnel": "far-tunnel",
+            "api": {"host": "far-node"},
+        }
+        return self.build(Stack, context=self.make_context(resources=_res))
+
+    def test_api_routes_to_the_node_port_behind_its_own_tunnel(self):
+        _stack = self._stack()
+        _ingresses = self.resource("cloudflare/tunnel/far/routes", _ROUTES).inputs["config"][
+            "ingresses"
+        ]
+        assert [(_i.get("hostname"), _i["service"]) for _i in _ingresses] == [
+            ("far-node.example.com", "http://127.0.0.1:8800"),
+            (None, "http_status:404"),
+        ]
+        assert _stack.cloudflare.hosts["far"] == {"api": "far-node.example.com"}
+        assert self.resource("cloudflare/tunnel/far/dns/api", _DNS).inputs["name"] == (
+            "far-node.example.com"
+        )
+
+    def test_only_the_service_token_of_the_node_gets_in(self):
+        self._stack()
+        _token = self.resource("cloudflare/access/fortress/token/far", _TOKEN_TYPE).inputs
+        assert _token["name"] == "fortress-far-api"
+        assert _token["duration"] == "forever"
+        _policy = self.resource("cloudflare/access/fortress/service-far", _POLICY).inputs
+        assert _policy["decision"] == "non_identity"
+        assert [_i["serviceToken"]["tokenId"] for _i in _policy["includes"]] == [
+            "cloudflare/access/fortress/token/far_id"
+        ]
+        _app = self.resource("cloudflare/access/fortress/far-api", _APP).inputs
+        assert [_p["id"] for _p in _app["policies"]] == [
+            "cloudflare/access/fortress/service-far_id"
+        ]
+        assert _app.get("oauthConfiguration") is None
+        # The other apps stay with the people policy
+        _mcp = self.resource("cloudflare/access/fortress/one-mcp", _APP).inputs
+        assert [_p["id"] for _p in _mcp["policies"]] == ["cloudflare/access/fortress/private_id"]
+
+    def test_hosts_of_other_nodes_list_it_and_it_runs_no_host(self):
+        _stack = self._stack()
+        _one = yaml.safe_load(self.resolve(_stack.settings.files["one"]["services.yaml"]))
+        _far = yaml.safe_load(self.resolve(_stack.settings.files["far"]["services.yaml"]))
+        assert [_n["name"] for _n in _one["mcphost"]["nodes"]] == ["one", "far"]
+        _peer = _one["mcphost"]["nodes"][1]
+        assert _peer["endpoint"] == "https://far-node.example.com"
+        assert _peer["secret"] == _far["node"]["secret"]
+        assert set(_peer["headers"]) == {"CF-Access-Client-Id", "CF-Access-Client-Secret"}
+        assert _one["webhost"]["nodes"] == _one["mcphost"]["nodes"]
+        assert _one["node"]["secret"] != _far["node"]["secret"]
+        assert _far["mcphost"] == {"enabled": False}
+        assert _far["webhost"] == {"enabled": False}
+
+    def test_secrets_are_exported_as_service_token_outputs(self):
+        _stack = self._stack()
+        assert "cloudflare/access/fortress/far/client-id" in _stack.outputs
+        assert _is_secret(_stack.outputs["cloudflare/access/fortress/far/client-secret"])
 
 
 class TestSettingValidation(StackTestCase):

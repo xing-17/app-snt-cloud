@@ -237,8 +237,8 @@ class TestNodeApi(StackTestCase):
 
     def test_hosts_of_other_nodes_list_it_and_it_runs_no_host(self):
         _stack = self._stack()
-        _one = yaml.safe_load(self.resolve(_stack.settings.files["one"]["services.yaml"]))
-        _far = yaml.safe_load(self.resolve(_stack.settings.files["far"]["services.yaml"]))
+        _one = yaml.safe_load(self.resolve(_stack.release.files["one"]["services.yaml"]))
+        _far = yaml.safe_load(self.resolve(_stack.release.files["far"]["services.yaml"]))
         assert [_n["name"] for _n in _one["mcphost"]["nodes"]] == ["one", "far"]
         _peer = _one["mcphost"]["nodes"][1]
         assert _peer["endpoint"] == "https://far-node.example.com"

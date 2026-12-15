@@ -75,7 +75,8 @@ class NodeInstance(StackComponent):
         self.outputs[f"{_role}/arn"] = self.node_role.arn
         pulumi.log.info(f"Fortress Node role '{self.node_role_name}' OK")
 
-        # The node's own bucket, all of it is the node's to read, write and delete
+        # The node's own bucket, 
+        # all of it is the node's to read, write and delete
         _account_name: str | None = self.context.account.name
         if not _account_name:
             _msg: str = "The account needs a `name` to name the data bucket of a node"

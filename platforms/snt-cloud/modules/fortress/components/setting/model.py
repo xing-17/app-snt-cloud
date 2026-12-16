@@ -211,7 +211,7 @@ class CodeSetting(_Model):
 
     """
 
-    repo: str
+    repo: str = "https://github.com/xing-17/app-fortress"
     ref: str = "main"
     bucket_key: str  # Key of the bucket in the `storage` module
     extras: list[str] = Field(default_factory=list)  # `uv sync --extra` of the node
@@ -225,8 +225,10 @@ class NodeSetting(_Model):
 
     Attributes:
     ----------
-    host: Literal["ec2", "local"]
-        The type of host for the node.
+    host: Literal["ec2", "local", "external"]
+        The type of host for the node. `external` is a machine on another cloud (e.g. Aliyun)
+        that this stack does not create; like `local`, it gets the tunnel and settings, and
+        the machine is set up by hand.
     tunnel: Label
         The tunnel label for the node.
     instance: InstanceSetting | None
@@ -242,7 +244,7 @@ class NodeSetting(_Model):
 
     """
 
-    host: Literal["ec2", "local"]
+    host: Literal["ec2", "local", "external"]
     tunnel: Label
     instance: InstanceSetting | None = None
     code: CodeSetting | None = None
@@ -253,7 +255,9 @@ class NodeSetting(_Model):
     @model_validator(mode="after")
     def check_node(self) -> Self:
         if (self.host == "ec2") != (self.instance is not None):
-            _msg: str = "`instance` is required for `host: ec2` and not allowed for `host: local`"
+            _msg: str = (
+                "`instance` is required for `host: ec2` and not allowed for `local` or `external`"
+            )
             raise ValueError(_msg)
         if self.code is not None and self.host != "ec2":
             _msg = "`code` is only allowed for `host: ec2`"

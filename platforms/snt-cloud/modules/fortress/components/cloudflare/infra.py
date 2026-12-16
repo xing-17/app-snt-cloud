@@ -34,6 +34,24 @@ class CloudflareUnit(StackComponent):
                 └─ DNS CNAME             ×1   hostname → this node's Tunnel
     ```
 
+    CloudFlare access config
+    ----------
+
+    ```
+    All accounts
+        teams_secure_location
+        Cloudflare Tunnel: Edit
+        Cloudflare Tunnel: Read
+        Access: Apps and Policies: Revoke
+        Access: Apps and Policies: Edit
+        Access: Apps and Policies: Read
+        Access: Apps: Read
+        Access: Apps: Revoke
+        Access: Apps: Edit
+        Access: Service Tokens: Read
+        Access: Service Tokens: Edit
+    ```
+
     Attributes:
     ----------
         setting (FortressSetting):

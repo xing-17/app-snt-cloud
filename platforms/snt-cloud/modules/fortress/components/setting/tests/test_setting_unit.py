@@ -43,6 +43,15 @@ def test_ec2_node_requires_instance() -> None:
         FortressSetting.model_validate(_setting(main=_ec2))
 
 
+def test_external_node_is_api_only_and_takes_no_code() -> None:
+    _api = {"host": "external", "tunnel": "ali-tunnel", "api": {"host": "ali-node"}}
+    _setting_obj = FortressSetting.model_validate(_setting(ali=_api))
+    assert _setting_obj.nodes["ali"].host == "external"
+    _code = _api | {"code": {"bucket_key": "infra"}}
+    with pytest.raises(ValidationError, match="only allowed"):
+        FortressSetting.model_validate(_setting(ali=_code))
+
+
 def test_web_must_differ_from_mcp() -> None:
     _web = {"host": "main-mcp", "port": 9001}
     with pytest.raises(ValidationError, match="distinct"):

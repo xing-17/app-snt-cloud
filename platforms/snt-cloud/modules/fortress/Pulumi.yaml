@@ -1,0 +1,6 @@
+name: fortress
+description: fortress main node of the platform
+runtime:
+  name: python
+  options:
+    virtualenv: ../../../../.venv

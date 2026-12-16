@@ -1,0 +1,56 @@
+module:
+  code: "fortress"
+  description: "fortress main node of the platform"
+  upstream_modules:
+    - vpc
+    - storage
+  tags:
+    module_code: "fortress"
+
+  resources:
+    fortress:
+      cloudflare:
+        account_id: "b1e725886884c260ee637be71101db52"
+        zone_id: "1eba43a7d15a89cc2704587430a80cb2"
+        zone: "fortressfront.app"
+        team_domain: "fortressfront.cloudflareaccess.com"
+        users: # Cloudflare Access team and the people allowed in, caller name: email
+          xingxing: x.xing.life@gmail.com
+          caoyue: victoriacao0802@gmail.com
+        allow_any_on_localhost: true
+        allow_any_on_loopback: true
+        redirect_uris:
+          - "https://chatgpt.com/connector_platform_oauth_redirect"
+          - "https://chatgpt.com/connector/oauth/*"
+      nodes:
+        snt:
+          host: ec2
+          tunnel: "{{ module.code }}-node-snt-tunnel"
+          # Staged in the `storage` bucket and put on the node by `pulumi up`;
+          # the repo is fetched with the local git credentials
+          code:
+            repo: "https://github.com/xing-17/app-fortress"
+            ref: "main"
+            bucket_key: "infra"
+            # `uv sync --extra` of the node;
+            # empty means every extra but dev
+            extras: [aws, rba, node, mcphost, webhost]
+          instance:
+            vpc_key: "main"
+            subnet_key: "public-1"
+            instance_type: "t3.medium"
+            volume_size: 30
+            ami_parameter: "/aws/service/ami-amazon-linux-latest/al2023-ami-kernel-default-x86_64"
+            # SecureString holding the `${NAME}` secrets of the node as `NAME=value` lines;
+            # created by hand, written to settings/.env on every deploy
+            env_parameter: "/fortress/snt/env"
+            ssh_public_key: "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAINrgbqOuzTWsIFre8dLVn/fHC09LCggbuhrQhZ9mZBGY snt-prod-fortress-node-snt" # OPTIONAL
+          api: {host: snt-node}
+          mcp: {host: snt-mcp, port: 8801}
+          web: {host: snt-web, port: 8802}
+        fnt:
+          host: local
+          tunnel: "{{ module.code }}-node-fnt-tunnel"
+          api: {host: fnt-node}
+          mcp: {host: fnt-mcp, port: 8801}
+          web: {host: fnt-web, port: 8802}

@@ -21,6 +21,7 @@ dependencies = [
     "packaging>=24.0",
     "pulumi-random>=4.0,<5.0",
     "cryptography>=51.0",
+    "pulumi-cloudflare>=6.25.0",
 ]
 
 # # Alias of `python -m engine.cli`; the name is chosen per project, e.g. `<cloud cli>` elsewhere.
@@ -40,7 +41,7 @@ build-backend = "setuptools.build_meta"
 # Flat layout with several top-level dirs: list packages explicitly, else setuptools auto-discovery aborts.
 [tool.setuptools.packages.find]
 where = ["."]
-include = ["engine*"]
+include = ["engine*", "library*"]
 exclude = ["*tests*", "*_test*"]
 
 # Non-Python files are left out of the build unless listed here.
@@ -52,10 +53,12 @@ exclude = ["*tests*", "*_test*"]
 pythonpath = [".", "platforms/snt-cloud/modules"]
 testpaths = [
     "engine", 
+    "library",
     "platforms/snt-cloud/modules",
 ]
 filterwarnings = [
     "ignore::DeprecationWarning:pulumi_aws.*",
+    "ignore::DeprecationWarning:pulumi_cloudflare.*",
 ]
 
 [tool.ruff]

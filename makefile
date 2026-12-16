@@ -52,8 +52,8 @@ upgrade:
 
 # ==== Quality & cleanup ====
 clean:
-	@rm -rf build dist *.egg-info .pytest_cache .ruff_cache .benchmarks .mypy_cache
-	@find . -path ./.venv -prune -o -type d -name "__pycache__" -exec rm -rf {} +
+	@rm -rf build dist *.egg-info
+	@find . -path ./.venv -prune -o -type d \( -name "__pycache__" -o -name ".pytest_cache" -o -name ".ruff_cache" -o -name ".mypy_cache" -o -name ".benchmarks" \) -prune -exec rm -rf {} +
 	@find . -path ./.venv -prune -o -type f \( -name ".DS_Store" -o -name "*.pyc" -o -name "*.pyo" \) -delete
 	@echo "$(TAG) build artifacts and caches cleaned ✅"
 

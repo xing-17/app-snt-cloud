@@ -13,6 +13,9 @@
 .pulumi/
 Pulumi.*.yaml
 !Pulumi.yaml
+
+# Rendered fortress node settings hold secrets
+platforms/*/modules/fortress/components/code/instances/
 *.pulumi.json
 Outputs.yaml
 

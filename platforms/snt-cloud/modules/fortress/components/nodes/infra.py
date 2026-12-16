@@ -18,7 +18,7 @@ class NodesUnit(StackComponent):
         self.setting: FortressSetting = setting
 
         # Keyed by node key;
-        # `host: local` nodes have nothing to create
+        # `host: local` and `host: external` nodes have nothing to create
         self.instances: dict[str, NodeInstance] = {}
         for _node_key, _node_setting in setting.nodes.items():
             if _node_setting.instance is not None:

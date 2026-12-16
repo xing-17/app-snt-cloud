@@ -20,8 +20,9 @@ module:
         allow_any_on_localhost: true
         allow_any_on_loopback: true
         redirect_uris:
-          - "https://chatgpt.com/connector_platform_oauth_redirect"
-          - "https://chatgpt.com/connector/oauth/*"
+          - "https://chatgpt.com/connector_platform_oauth_redirect"   # ChatGPT platform OAuth redirect URL
+          - "https://chatgpt.com/connector/oauth/*"                   # ChatGPT OAuth callback URL
+          - "https://claude.ai/api/mcp/auth_callback"                 # Claude AI auth callback URL
       nodes:
         snt:
           host: ec2

@@ -1,12 +1,12 @@
 # ------------------------------------------------------------------------------
 # fnt services, only what the stack cannot work out is written here
-# The stack adds node.secret and switches off mcphost and webhost, fnt has no entrance for them,
-# snt hosts the web and mcp and reaches this node through its `api`
+# The stack adds: access (team and people), node.secret, per host the port, public_hosts,
+# audience and nodes (this node, then the nodes that open their `api`), and switches off a host
+# the node has no entrance for
 # ------------------------------------------------------------------------------
 mcphost:
-  auth:
-    tokens:
-      codex: ${FORTRESS_TOKEN_CODEX}
+  enabled: true
 
 webhost:
+  enabled: true
   display_timezone: Australia/Sydney

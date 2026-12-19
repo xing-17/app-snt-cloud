@@ -1,59 +1,37 @@
 # ------------------------------------------------------------------------------
-# Central configuration of all components
+# snt system, only what the stack cannot work out is written here
 # Secrets are ${NAME} references, filled from settings/.env (local) or the environment (cloud)
 # Tags are derived, none are written here, and `node` is the stack's
 # ------------------------------------------------------------------------------
 
 # System log configuration [sys only]
+# name is fixed as system, the file log is off unless file_path is set (cloud keeps it off)
 log:
-  name: system
   level: INFO
   timezone: Australia/Sydney
-  console_verbose: true
   console_format: COLORTEXT
-  file_path: "./local/.logs/system"
-  file_max_items: 10000
 
 identities:
-  # The instance role of the node
+  # The instance role of the node; the stack adds its region
   - name: snt_cloud_admin
     platform: aws
     type: chain
 
-# ------------------------------------------------------------------------------
-# Sources configuration section
-#
-# Derived for every source, so not written here:
-#   vault.name, store.name       the source name
-#   provision_path               ./local/provision/source/<source name>
-#   log                          the system log, named <source name>, in the source's timezone
-# The stack adds `node`, the region, and for an s3 vault and store the bucket of the node,
-#   <account name>-fortress-<node key>; the prefix is then the app's own
-#   {vault,store}/source/<source name>
-# ------------------------------------------------------------------------------
-sources:
+# Each vault is the root of an independent data lake, every path is derived from it
+# The stack adds `node`, and for an s3 vault its region and the bucket of the node,
+#   <account name>-fortress-<node key>; the vault root is then the whole bucket
+vaults:
+  - name: snt_cloud
+    filesystem: s3
+    identity: snt_cloud_admin
+    sources:
+      # ABS data source configuration
+      - name: snt_cloud_abs
+        provider: abs
+        description: ABS private data source
+        timeout_seconds: 120
 
-  # ABS data source configuration
-  - name: snt_cloud_abs
-    provider: abs
-    timezone: Australia/Sydney
-    description: ABS private data source
-    timeout_seconds: 120
-    vault:
-      filesystem: s3
-      identity: snt_cloud_admin
-    store:
-      storesystem: s3
-      identity: snt_cloud_admin
-
-  # RBA data source configuration
-  - name: snt_cloud_rba
-    provider: rba
-    timezone: Australia/Sydney
-    description: RBA private data source
-    vault:
-      filesystem: s3
-      identity: snt_cloud_admin
-    store:
-      storesystem: s3
-      identity: snt_cloud_admin
+      # RBA data source configuration
+      - name: snt_cloud_rba
+        provider: rba
+        description: RBA private data source

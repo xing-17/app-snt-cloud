@@ -44,25 +44,39 @@ class TestFortressSettingBuild:
         assert _system["node"] == "main"
         assert _system["identities"][0]["region"] == "ap-southeast-2"
 
-    def test_s3_locations_get_bucket_and_region(self, tmp_path: Path) -> None:
+    def test_s3_vaults_get_bucket_and_region(self, tmp_path: Path) -> None:
         _raw(tmp_path)
         (tmp_path / "setting" / "main" / "system.yaml").write_text(
-            "sources:\n"
-            "  - name: src\n"
-            "    vault: {filesystem: s3}\n"
-            "    store: {storesystem: s3, prefix: mine}\n"
+            "vaults:\n"
+            "  - name: cloud\n"
+            "    filesystem: s3\n"
+            "    prefix: mine\n"
+            "    sources:\n"
+            "      - {name: src, provider: abs}\n"
+            "  - name: own\n"
+            "    filesystem: s3\n"
+            "    bucket: other-bucket\n"
+            "    region: us-east-1\n"
             "  - name: loc\n"
-            "    vault: {filesystem: local}\n"
+            "    filesystem: local\n"
+            "    path: ./local/vault\n"
         )
         _system = yaml.safe_load(_render(tmp_path).system(bucket="data-bucket"))
-        _src, _loc = _system["sources"]
-        assert _src["vault"] == {
-            "filesystem": "s3",
-            "region": "ap-southeast-2",
-            "bucket": "data-bucket",
-        }
-        assert _src["store"]["prefix"] == "mine"
-        assert _loc["vault"] == {"filesystem": "local"}
+        _cloud, _own, _loc = _system["vaults"]
+        assert _cloud["bucket"] == "data-bucket"
+        assert _cloud["region"] == "ap-southeast-2"
+        assert _cloud["prefix"] == "mine"
+        assert _cloud["sources"] == [{"name": "src", "provider": "abs"}]
+        assert (_own["bucket"], _own["region"]) == ("other-bucket", "us-east-1")
+        assert _loc == {"name": "loc", "filesystem": "local", "path": "./local/vault"}
+
+    def test_top_level_sources_are_rejected(self, tmp_path: Path) -> None:
+        _raw(tmp_path)
+        (tmp_path / "setting" / "main" / "system.yaml").write_text(
+            "sources:\n  - {name: src, provider: abs}\n"
+        )
+        with pytest.raises(ValueError, match="vaults"):
+            _render(tmp_path).system()
 
     def test_services_get_endpoints_and_access(self, tmp_path: Path) -> None:
         _raw(tmp_path)

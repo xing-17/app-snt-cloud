@@ -1,40 +1,30 @@
 # ------------------------------------------------------------------------------
-# Central configuration of all components
+# fnt system, only what the stack cannot work out is written here
 # Secrets are ${NAME} references, filled from settings/.env (local) or the environment (cloud)
 # Tags are derived, none are written here, and `node` is the stack's
 # ------------------------------------------------------------------------------
 
 # System log configuration [sys only]
+# name is fixed as system, the file log is off unless file_path is set (cloud keeps it off)
 log:
-  name: system
   level: INFO
   timezone: Australia/Sydney
-  console_verbose: true
   console_format: COLORTEXT
-  file_path: "./local/.logs/system"
-  file_max_items: 10000
+  file_path: ./.logs/system
 
 identities:
   - name: fnt_local_admin
     platform: local
 
-# ------------------------------------------------------------------------------
-# Sources configuration section
-#
-# Derived for every source, so not written here:
-#   vault.name, store.name       the source name
-#   vault.path, store.path       ./local/{vault,store}/source/<source name>
-#   provision_path               ./local/provision/source/<source name>
-#   log                          the system log, named <source name>, in the source's timezone
-# ------------------------------------------------------------------------------
-sources:
-
-  # NSW VG data source configuration
-  - name: fnt_local_nswvg
-    provider: nswvg
-    timezone: Australia/Sydney
-    description: NSW VG private data source
-    vault:
-      filesystem: local
-    store:
-      storesystem: file
+# Each vault is the root of an independent data lake, every path is derived from it
+# `name` is unique, `filesystem` is always written, bucket and region too for oss and s3
+# `sources` are the sources that write into the vault, source names are unique within it
+vaults:
+  - name: fnt_local
+    filesystem: local
+    path: ./local/vault
+    identity: fnt_local_admin
+    sources:
+      - name: fnt_local_nswvg
+        provider: nswvg
+        description: NSW VG private data source

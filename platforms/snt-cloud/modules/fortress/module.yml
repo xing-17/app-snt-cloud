@@ -35,7 +35,7 @@ module:
             bucket_key: "infra"
             # `uv sync --extra` of the node;
             # empty means every extra but dev
-            extras: [aws, rba, node, mcphost, webhost]
+            extras: [p_aws, s_abs, s_rba, node, mcphost, webhost]
           instance:
             vpc_key: "main"
             subnet_key: "public-1"

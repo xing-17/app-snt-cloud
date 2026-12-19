@@ -11,12 +11,20 @@ class TestStorageStack(StackTestCase):
     platform = "snt"
     account = "prod"
     module = "storage"
-    resources = {"bucket": {"general": {"name": "snt-cloud-prod-storage"}}}
+    resources = {
+        "bucket": {
+            "general": {"name": "snt-cloud-prod-storage"},
+            "infra": {"name": "snt-cloud-prod-infra"},
+        },
+    }
     tags = {"platform_code": "snt", "account_code": "prod"}
 
-    def test_creates_one_general_bucket(self):
+    def test_creates_general_and_infra_buckets(self):
         self.build(Stack)
-        assert [_r.name for _r in self.resources_of(_BUCKET_TYPE)] == ["bucket/general"]
+        assert sorted(_r.name for _r in self.resources_of(_BUCKET_TYPE)) == [
+            "bucket/general",
+            "bucket/infra",
+        ]
 
     def test_bucket_name_and_tags(self):
         self.build(Stack)
@@ -51,5 +59,9 @@ class TestStorageStack(StackTestCase):
             "bucket/general/id",
             "bucket/general/arn",
             "bucket/general/name",
+            "bucket/infra/id",
+            "bucket/infra/arn",
+            "bucket/infra/name",
         }
         assert self.resolve(_stack.outputs["bucket/general/name"]) == "snt-cloud-prod-storage"
+        assert self.resolve(_stack.outputs["bucket/infra/name"]) == "snt-cloud-prod-infra"

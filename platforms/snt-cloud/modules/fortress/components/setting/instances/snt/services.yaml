@@ -6,9 +6,8 @@
 # Secrets from outside are ${NAME}, filled from the environment
 # ------------------------------------------------------------------------------
 mcphost:
-  auth:
-    tokens:
-      codex: ${FORTRESS_TOKEN_CODEX}
+  enabled: true
 
 webhost:
+  enabled: true
   display_timezone: Australia/Sydney

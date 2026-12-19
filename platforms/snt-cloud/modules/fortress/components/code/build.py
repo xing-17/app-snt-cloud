@@ -59,20 +59,14 @@ class FortressSettingBuild:
     """
     The settings of one node, from `<source>/<key>/` to text.
 
-    The files there hold what the stack cannot know (sources, identities, logs, limits, outside
-    secrets as `${NAME}`); everything the stack can work out is written over them.
+    The files there hold what the stack cannot know (vaults and their sources, identities, logs,
+    limits, outside secrets as `${NAME}`); everything the stack can work out is written over them.
     `save` writes the text to `<target>/<key>/` on every preview and up.
 
     """
 
     SYSTEM: ClassVar[str] = "system.yaml"
     SERVICES: ClassVar[str] = "services.yaml"
-
-    # Per location of a source: the key that says which kind of storage it is
-    LOCATIONS: ClassVar[Mapping[str, str]] = {
-        "vault": "filesystem",
-        "store": "storesystem",
-    }
 
     # The section of services.yaml that each endpoint of a node belongs to
     SECTIONS: ClassVar[Mapping[str, str]] = {
@@ -132,27 +126,28 @@ class FortressSettingBuild:
         bucket: str | None = None,
     ) -> str:
         """
-        `system.yaml`: the node's name, the AWS region of its identities and the bucket of its S3 data.
+        `system.yaml`: the node's name, the AWS region of its identities and the bucket of its S3 vaults.
 
-        An S3 vault or store that leaves them out gets the `bucket` and the region of the stack. The
-        prefix is left to the app's own rule, `<kind>/source/<source name>`, as the bucket is the node's.
+        An S3 vault that leaves them out gets the `bucket` and the region of the stack. The vault
+        root stays the app's own, the prefix is not written, as the bucket is the node's.
 
         """
+        if "sources" in self._system:
+            _msg: str = (
+                f"Node '{self.key}': top-level `sources` is gone, put them under `vaults[].sources`"
+            )
+            raise ValueError(_msg)
         _out: dict[str, Any] = copy.deepcopy(self._system)
         _out["node"] = self.key
         for _identity in _out.get("identities") or []:
             if _identity.get("platform") == "aws":
                 _identity.setdefault("region", self.region)
-        for _source in _out.get("sources") or []:
-            for _kind, _discriminator in self.LOCATIONS.items():
-                _spec: Any = _source.get(_kind)
-                if not isinstance(_spec, dict):
-                    continue
-                if _spec.get(_discriminator) != "s3":
-                    continue
-                _spec.setdefault("region", self.region)
-                if bucket is not None:
-                    _spec.setdefault("bucket", bucket)
+        for _vault in _out.get("vaults") or []:
+            if _vault.get("filesystem") != "s3":
+                continue
+            _vault.setdefault("region", self.region)
+            if bucket is not None:
+                _vault.setdefault("bucket", bucket)
         return self._dump(_out, self.SYSTEM)
 
     def services(

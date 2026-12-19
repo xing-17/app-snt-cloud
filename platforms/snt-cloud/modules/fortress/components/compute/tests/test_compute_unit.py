@@ -167,7 +167,8 @@ class TestJobs(_ComputeCase):
             == f"s3://{_BUCKET}/modules/fortress/compute/code/fortress-glue.zip"
         )
         assert (
-            _abs["--system"] == f"s3://{_BUCKET}/modules/fortress/compute/setting/snt/system.yaml"
+            _abs["--system"]
+            == f"s3://{_BUCKET}/modules/fortress/compute/setting/snt/system.yaml"
         )
 
         _rba = self.resource("compute/job/run-rba", _JOB).inputs["defaultArguments"]
@@ -182,7 +183,7 @@ class TestJobs(_ComputeCase):
         assert _inputs["scheduleExpression"] == "cron(0 6 ? * FRI *)"
         assert _inputs["scheduleExpressionTimezone"] == "Australia/Sydney"
         assert _inputs["state"] == "ENABLED"
-        print(_inputs["target"])
+        assert _inputs["target"]["arn"].endswith(":stateMachine:run-abs")
         assert json.loads(_inputs["target"]["input"]) == {}
         assert self.resource("compute/schedule/run-rba", _SCHEDULE).inputs["state"] == "DISABLED"
 

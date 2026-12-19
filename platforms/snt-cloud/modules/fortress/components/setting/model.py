@@ -1,4 +1,5 @@
 from typing import Annotated, Literal, Self
+from zoneinfo import ZoneInfo
 
 from pydantic import (
     BaseModel,
@@ -272,6 +273,97 @@ class NodeSetting(_Model):
         return self
 
 
+class ScheduleSetting(_Model):
+    """
+    When a Glue job starts, by EventBridge Scheduler, so the time follows the daylight saving of `timezone`.
+
+    Attributes:
+    ----------
+    cron: str
+        `cron(minute hour day-of-month month day-of-week year)`, e.g. `cron(0 6 ? * FRI *)`.
+    timezone: str
+        IANA time zone the expression is read in.
+    enabled: bool
+        A disabled schedule stays in AWS but never fires.
+
+    """
+
+    cron: Annotated[str, Field(pattern=r"^cron\(\S+( \S+){5}\)$")]
+    timezone: str = "Australia/Sydney"
+    enabled: bool = True
+
+    @field_validator("timezone")
+    @classmethod
+    def check_timezone(cls, value: str) -> str:
+        try:
+            ZoneInfo(value)
+        except (KeyError, ValueError) as e:
+            _msg: str = f"Unknown time zone: {value}"
+            raise ValueError(_msg) from e
+        return value
+
+
+class GlueJobSetting(_Model):
+    """
+    A Glue job that runs the datasets of one source of a vault, and the schedule that starts it.
+
+    Attributes:
+    ----------
+    vault: str
+        Vault of the system setting of the compute node.
+    source: str
+        Source of that vault.
+    datasets: str | None
+        Comma separated dataset patterns, every dataset of the source when omitted.
+    schedule: ScheduleSetting
+        When the job starts.
+    worker_type: str
+        Glue worker type; the script runs on the driver, so a big dataset needs a big worker.
+    number_of_workers: int
+        Glue needs at least 2.
+    timeout_minutes: int
+        A run that takes longer is stopped by Glue.
+    modules: list[str]
+        pip requirements the source needs on top of the app's own.
+
+    """
+
+    vault: str
+    source: str
+    datasets: str | None = None
+    schedule: ScheduleSetting
+    worker_type: Literal["G.1X", "G.2X", "G.4X", "G.8X"] = "G.1X"
+    number_of_workers: int = Field(default=2, ge=2)
+    timeout_minutes: int = Field(default=120, gt=0)
+    modules: list[str] = Field(default_factory=list)
+
+
+# Glue job names are the keys of `compute.jobs`
+JobName = Annotated[
+    str,
+    Field(
+        pattern=r"^[A-Za-z0-9][A-Za-z0-9_-]{0,54}$",
+    ),
+]
+
+
+class ComputeSetting(_Model):
+    """
+    Glue jobs that write into the bucket of a node.
+
+    Attributes:
+    ----------
+    node: str
+        Key of a `host: ec2` node with `code`: the jobs run its app, with its `system.yaml`, in its bucket.
+    jobs: dict[JobName, GlueJobSetting]
+        Mapping of job names to their settings.
+
+    """
+
+    node: str
+    jobs: dict[JobName, GlueJobSetting] = Field(min_length=1)
+
+
 class FortressSetting(_Model):
     """
     The `fortress` resources of `module.yml`.
@@ -282,11 +374,24 @@ class FortressSetting(_Model):
         Cloudflare-related settings.
     nodes: dict[str, NodeSetting]
         Mapping of node names to their settings.
+    compute: ComputeSetting | None
+        Glue jobs that run on a schedule, none when omitted.
 
     """
 
     cloudflare: CloudflareSetting
     nodes: dict[str, NodeSetting] = Field(min_length=1)
+    compute: ComputeSetting | None = None
+
+    @model_validator(mode="after")
+    def check_compute(self) -> Self:
+        if self.compute is None:
+            return self
+        _node: NodeSetting | None = self.nodes.get(self.compute.node)
+        if _node is None or _node.instance is None or _node.code is None:
+            _msg: str = f"compute.node '{self.compute.node}' must be a `host: ec2` node with `code`"
+            raise ValueError(_msg)
+        return self
 
     @model_validator(mode="after")
     def check_unique(self) -> Self:

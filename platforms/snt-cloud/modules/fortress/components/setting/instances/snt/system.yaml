@@ -5,11 +5,13 @@
 # ------------------------------------------------------------------------------
 
 # System log configuration [sys only]
-# name is fixed as system, the file log is off unless file_path is set (cloud keeps it off)
+# name is fixed as system, the file log is off unless file_path is set (the node has a disk, so it is set)
 log:
   level: INFO
   timezone: Australia/Sydney
   console_format: COLORTEXT
+  # Sources write their own files next to this one, the web console reads them
+  file_path: ./local/.logs/system
 
 identities:
   # The instance role of the node; the stack adds its region
@@ -26,12 +28,12 @@ vaults:
     identity: snt_cloud_admin
     sources:
       # ABS data source configuration
-      - name: snt_cloud_abs
+      - name: abs
         provider: abs
         description: ABS private data source
         timeout_seconds: 120
 
       # RBA data source configuration
-      - name: snt_cloud_rba
+      - name: rba
         provider: rba
         description: RBA private data source

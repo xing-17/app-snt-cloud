@@ -55,3 +55,23 @@ module:
           api: {host: fnt-node}
           mcp: {host: fnt-mcp, port: 8801}
           web: {host: fnt-web, port: 8802}
+      # Glue jobs that run the datasets of a source into the bucket of `node` (a `host: ec2` node with `code`)
+      # The schedules are EventBridge Scheduler, so the time follows the daylight saving of `timezone`
+      compute:
+        node: snt
+        jobs:
+          fortress-run-abs-datasets:
+            vault: snt_cloud
+            source: abs
+            # A big dataflow (BA_GCCSA) is read whole by the driver
+            worker_type: G.2X
+            schedule:
+              cron: "cron(0 6 ? * FRI *)"     # Friday 06:00
+              timezone: Australia/Sydney
+          fortress-run-rba-datasets:
+            vault: snt_cloud
+            source: rba
+            modules: [rbadata]
+            schedule:
+              cron: "cron(30 6 ? * FRI *)"    # Friday 06:30
+              timezone: Australia/Sydney

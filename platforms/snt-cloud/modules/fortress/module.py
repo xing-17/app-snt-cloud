@@ -8,6 +8,7 @@ from engine.util.environ import IEnviron
 
 from .components.cloudflare.infra import CloudflareUnit
 from .components.code.release import ReleaseUnit
+from .components.compute.infra import ComputeUnit
 from .components.nodes.infra import NodesUnit
 from .components.setting.model import FortressSetting
 
@@ -56,3 +57,12 @@ class Stack(StackFramework):
             cloudflare=self.cloudflare,
             instances=self.nodes.instances,
         )
+
+        # Glue jobs that run the datasets of a source on a schedule, into the bucket of a node
+        if self.setting.compute is not None:
+            self.compute = ComputeUnit(
+                stack=self,
+                setting=self.setting,
+                instances=self.nodes.instances,
+                release=self.release,
+            )

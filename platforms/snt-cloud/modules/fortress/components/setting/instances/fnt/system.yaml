@@ -25,6 +25,6 @@ vaults:
     path: ./local/vault
     identity: fnt_local_admin
     sources:
-      - name: fnt_local_nswvg
+      - name: nswvg
         provider: nswvg
         description: NSW VG private data source
